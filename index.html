@@ -507,6 +507,99 @@ Check your Browserslist config to be sure that your targets are set up correctly
         scroll-behavior: auto !important;
       }
     }
+    .discovery-hero {
+      position: relative;
+      overflow: hidden;
+      padding: 26px 22px;
+      border-radius: 22px;
+      color: white;
+      background: radial-gradient(ellipse at 95% 5%, #0b95ad, transparent 53%), linear-gradient(135deg, #142654, #244bc4);
+      box-shadow: 0 12px 26px rgba(33, 68, 154, .20);
+    }
+    .discovery-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-radial-gradient(circle at 100% 0, transparent 0 22px, rgba(255,255,255,.12) 23px 24px);
+      mask-image: linear-gradient(115deg, transparent 45%, black);
+    }
+    .discovery-category {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      min-height: 144px;
+      padding: 15px;
+      border-radius: 18px;
+      border: 1px solid var(--tile-border);
+      background: linear-gradient(150deg, var(--tile-bg), white);
+      color: #1d2129;
+      text-align: left;
+    }
+    .discovery-category:focus-visible, .discovery-hero button:focus-visible {
+      outline: 3px solid #1677ff;
+      outline-offset: 3px;
+    }
+    .discovery-category[data-id="综合类"] { --tile-bg: #f3ebff; --tile-border: #e7d8fa; --tile-ink: #6738a7; }
+    .discovery-category[data-id="计算机类"] { --tile-bg: #eaf2ff; --tile-border: #d5e5ff; --tile-ink: #264fb6; }
+    .discovery-category[data-id="电子信息类"] { --tile-bg: #e5f7f3; --tile-border: #c9eae3; --tile-ink: #08675b; }
+    .discovery-category[data-id="经管类"] { --tile-bg: #fff1df; --tile-border: #f6dfc4; --tile-ink: #90500a; }
+    .discovery-category .tile-accent { color: var(--tile-ink); }
+    .event-detail-hero {
+      padding: 24px 20px 18px;
+      border-radius: 22px;
+      color: #fff;
+      background: radial-gradient(ellipse at 100% 0, #267b9f, transparent 56%), linear-gradient(135deg, #172a59, #244db5);
+      box-shadow: 0 10px 24px rgba(29, 57, 120, .17);
+    }
+    .event-detail-hero h1 { overflow-wrap: anywhere; }
+    .event-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .event-metrics > span { border-radius: 12px; padding: 9px 12px; background: rgba(255,255,255,.14); }
+    .event-participation { border-left: 4px solid #3b73eb; }
+    .event-action { min-height: 44px; padding: 0 14px; border-radius: 10px; background: #245bc9; color: white; font-size: 13px; font-weight: 600; }
+    .event-action + .event-action { background: #eaf2ff; color: #2457a6; }
+    .recruit-card:focus-visible, .event-action:focus-visible { outline: 3px solid #245bc9; outline-offset: 3px; }
+    .recruit-card:hover { border-color: #aac6f9; }
+    .recruit-details { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f1f6ff; color: #294366; }
+    .recruit-details strong { display: block; color: #244b8f; margin-bottom: 3px; }
+    .hero-motto {
+      margin-top: 12px;
+      border-left: 2px solid #a7e8f3;
+      padding-left: 10px;
+      color: #e3f5ff;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .team-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .team-filter-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid #dce7f4;
+      border-radius: 12px;
+      color: #294366;
+      background: #fff;
+      white-space: nowrap;
+    }
+    .team-filter-control:focus-within { outline: 2px solid #245bc9; outline-offset: 2px; }
+    .team-filter-control:has(input:checked) { background: #eaf2ff; border-color: #9fbcf4; }
+    .team-filter-control input { accent-color: #245bc9; }
+    .team-filter-control select { min-height: 42px; max-width: 10ch; padding-right: 4px; background: transparent; color: #2457a6; }
   </style>
 </head>
 <body class="bg-surface font-sans">
@@ -571,6 +664,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <div id="modal-panel" class="modal-panel absolute left-1/2 top-1/2 max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[400px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#E5E6EB] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div>
   </div>
 
+  <script src="src/offline-store.js"></script>
   <script>
     'use strict';
 
@@ -591,12 +685,27 @@ Check your Browserslist config to be sure that your targets are set up correctly
       return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
     }
 
+    const COMPETITION_CATEGORIES = ['综合类', '计算机类', '电子信息类', '经管类'];
+
+    function demoCompetition(id, category, short, name, level, focus) {
+      return {
+        id, category, short, name, level, focus,
+        regStart: getDateStr(-15),
+        regEnd: getDateStr(45),
+        deadline: getDateStr(45),
+        minSize: 2,
+        maxSize: 6,
+        description: '可在下方查看该赛事的演示队伍。'
+      };
+    }
+
     const COMPETITIONS = [
       {
         id: 'c1',
+        category: '电子信息类',
         short: '电赛',
         name: '全国大学生电子设计竞赛',
-        level: 'A 类',
+        level: '国家二级',
         regStart: getDateStr(-40),
         regEnd: getDateStr(120),
         deadline: getDateStr(120),
@@ -607,9 +716,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       },
       {
         id: 'c2',
+        category: '综合类',
         short: '创新',
         name: '中国国际大学生创新大赛',
-        level: 'A 类',
+        level: '国家一级',
         regStart: getDateStr(-20),
         regEnd: getDateStr(60),
         deadline: getDateStr(60),
@@ -620,9 +730,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       },
       {
         id: 'c3',
+        category: '综合类',
         short: '挑战',
-        name: '第十八届挑战杯',
-        level: 'B 类',
+        name: '“挑战杯”全国大学生课外学术科技作品竞赛（主体赛事）',
+        level: '国家一级',
         regStart: getDateStr(-10),
         regEnd: getDateStr(9),
         deadline: getDateStr(9),
@@ -630,7 +741,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
         maxSize: 10,
         description: '面向社会调查与学术科技作品，适合调研、数据与写作能力强的团队。',
         focus: '社会调研 · 数据分析 · 学术科技'
-      }
+      },
+      demoCompetition('c4', '综合类', '创赛', '“挑战杯”中国大学生创业计划竞赛（主体赛事）', '国家一级', '创业计划 · 项目实践'),
+      demoCompetition('c5', '计算机类', '软件', '“中国软件杯”大学生软件设计大赛', '国家二级', '软件设计 · 产品开发'),
+      demoCompetition('c6', '计算机类', '程序', 'ACM-ICPC国际大学生程序设计竞赛', '国家二级', '算法 · 程序设计'),
+      demoCompetition('c7', '计算机类', '蓝桥', '蓝桥杯全国大学生软件和信息技术大赛', '国家三级', '编程 · 信息技术'),
+      demoCompetition('c8', '电子信息类', '车赛', '全国大学生智能汽车竞赛', '国家三级', '智能汽车 · 控制'),
+      demoCompetition('c9', '电子信息类', 'ICT', '华为ICT大赛', '国家三级', '信息通信技术'),
+      demoCompetition('c10', '经管类', '三创', '全国大学生电子商务“创新、创意及创业”挑战赛', '国家三级', '电子商务 · 创新创业'),
+      demoCompetition('c11', '经管类', '市调', '全国大学生市场调查与分析大赛', '国家三级', '市场调研 · 数据分析'),
+      demoCompetition('c12', '经管类', '学创', '“学创杯”全国大学生创业综合模拟大赛', '国家三级', '创业模拟 · 经营决策')
     ];
 
     function createOfflineSeed() {
@@ -753,139 +873,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
       };
     }
 
-    function loadOfflineDB() {
-      let data = null;
-      try {
-        const raw = localStorage.getItem(OFFLINE_DB_KEY);
-        if (raw) data = JSON.parse(raw);
-      } catch (error) {
-        console.warn('[TeamUp] 读取本地演示数据失败，将使用初始数据', error);
-      }
-      if (!data || !Array.isArray(data.users) || !Array.isArray(data.teams) || !Array.isArray(data.applications)) {
-        data = createOfflineSeed();
-        try {
-          localStorage.setItem(OFFLINE_DB_KEY, JSON.stringify(data));
-        } catch (error) {
-          console.warn('[TeamUp] 无法写入本地演示数据', error);
-        }
-      }
-      return data;
-    }
-
-    let offlineDB = loadOfflineDB();
-
-    function saveOfflineDB() {
-      try {
-        localStorage.setItem(OFFLINE_DB_KEY, JSON.stringify(offlineDB));
-      } catch (error) {
-        console.warn('[TeamUp] 本地演示数据保存失败', error);
-      }
-    }
-
-    function offlineId(prefix) {
-      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-    }
-
-    function cloneLocal(value) {
-      return JSON.parse(JSON.stringify(value));
-    }
-
-    function createOfflineClient() {
-      return {
-        from: function (table) {
-          let operation = 'select';
-          let filters = [];
-          let payload = null;
-          let wantsSingle = false;
-          let wantsMaybeSingle = false;
-          let returning = false;
-          const query = {
-            select: function () {
-              if (operation !== 'select') returning = true;
-              return query;
-            },
-            insert: function (rows) {
-              operation = 'insert';
-              payload = rows;
-              return query;
-            },
-            update: function (patch) {
-              operation = 'update';
-              payload = patch;
-              return query;
-            },
-            eq: function (column, value) {
-              filters.push([column, value]);
-              return query;
-            },
-            single: function () {
-              wantsSingle = true;
-              return query;
-            },
-            maybeSingle: function () {
-              wantsMaybeSingle = true;
-              return query;
-            },
-            then: function (resolve) {
-              try {
-                if (!offlineDB[table]) offlineDB[table] = [];
-                const rows = offlineDB[table];
-                const matches = function (row) {
-                  return filters.every(function (filter) {
-                    return String(row[filter[0]]) === String(filter[1]);
-                  });
-                };
-
-                if (operation === 'select') {
-                  const selected = rows.filter(matches).map(cloneLocal);
-                  if (wantsSingle) {
-                    resolve({ data: selected[0] || null, error: selected[0] ? null : { message: 'not found' } });
-                  } else if (wantsMaybeSingle) {
-                    resolve({ data: selected[0] || null, error: null });
-                  } else {
-                    resolve({ data: selected, error: null });
-                  }
-                  return;
-                }
-
-                if (operation === 'insert') {
-                  const inserted = (Array.isArray(payload) ? payload : [payload]).map(function (item) {
-                    const next = cloneLocal(item);
-                    if (!next.id) next.id = offlineId(table);
-                    if (!next.created_at) next.created_at = new Date().toISOString();
-                    rows.push(next);
-                    return cloneLocal(next);
-                  });
-                  saveOfflineDB();
-                  resolve({ data: returning ? (wantsSingle ? inserted[0] : inserted) : null, error: null });
-                  return;
-                }
-
-                if (operation === 'update') {
-                  rows.forEach(function (row) {
-                    if (!matches(row)) return;
-                    Object.keys(payload || {}).forEach(function (key) {
-                      row[key] = cloneLocal(payload[key]);
-                    });
-                  });
-                  saveOfflineDB();
-                  resolve({ data: null, error: null });
-                  return;
-                }
-
-                resolve({ data: null, error: { message: 'unsupported operation' } });
-              } catch (error) {
-                console.error('[TeamUp] 本地数据操作失败', error);
-                resolve({ data: null, error: error });
-              }
-            }
-          };
-          return query;
-        }
-      };
-    }
-
-    localClient = createOfflineClient();
+    localClient = createTeamUpOfflineStore({
+      key: OFFLINE_DB_KEY,
+      getStorage: function () { return window.localStorage; },
+      createSeed: createOfflineSeed,
+      locks: navigator.locks
+    });
 
     const NEGATIVE_TAGS = [
       '周末无法全天在线',
@@ -913,7 +906,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
       pending: { label: '待审核', className: 'state-pending' },
       asking: { label: '追问中', className: 'state-asking' },
       approved: { label: '已通过', className: 'state-approved' },
-      rejected: { label: '已拒绝', className: 'state-rejected' }
+      rejected: { label: '已拒绝', className: 'state-rejected' },
+      voided: { label: '已作废', className: 'state-rejected' },
+      withdrawn: { label: '已撤回', className: 'state-rejected' }
     };
 
     const ICONS = {
@@ -942,6 +937,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     let db = {
       competitions: COMPETITIONS,
       teams: [],
+      dissolvedTeams: [],
       applications: [],
       users: [],
       profile: {
@@ -962,6 +958,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     const state = {
       tab: 'competitions',
+      competitionCategory: null,
+      vacancyOnly: false,
+      recruitSkill: '',
       competitionId: null,
       teamId: null,
       teamOrigin: 'competitions',
@@ -1108,6 +1107,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function currentApplicantId() {
       return window.currentUser && window.currentUser.id ? window.currentUser.id : '';
+    }
+
+    function captainsCompetition(competitionId, userId = currentApplicantId()) {
+      return db.teams.some(team => team.competitionId === competitionId && team.captainId === userId);
     }
 
     function isMyApplication(application) {
@@ -1386,12 +1389,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return {
           id: String(row.id),
           teamId: String(row.team_id || row.teamId || ''),
+          teamName: team ? team.name : '未知队伍',
+          voidReason: row.void_reason || '已在本场比赛创建队伍，申请自动作废。',
           competitionId: team ? team.competitionId : String(row.competition_id || ''),
           applicantId: String(row.applicant_id || row.applicantId || ''),
           applicantName: applicant ? applicant.name : String(row.applicant_name || '未填写'),
           applicantMeta: applicant ? applicant.major : String(row.applicant_meta || ''),
           applicantPhone: applicant ? applicant.phone : String(row.applicant_phone || snapshot.phone || ''),
-          status: ['pending', 'asking', 'approved', 'rejected'].indexOf(row.status) !== -1 ? row.status : 'pending',
+          status: Object.hasOwn(STATUS_META, row.status) ? row.status : 'pending',
           cardSnapshot: snapshot,
           appliedAt: parseTime(meta.appliedAt || row.applied_at || row.created_at || row.createdAt, Date.now()),
           respondedAt: respondedRaw ? parseTime(respondedRaw, null) : null,
@@ -1408,14 +1413,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       return {
         users: Object.keys(usersById).map(function (key) { return usersById[key]; }),
-        teams: teams,
+        teams: teams.filter(team => !team.raw.dissolved_at),
+        dissolvedTeams: teams.filter(team => team.raw.dissolved_at),
         applications: applications
       };
     }
 
     function reportLocalError(error) {
       console.error('[TeamUp]', error);
-      showToast('本地数据异常', 'error');
+      showToast(error && ['LOCAL_STORAGE_UNAVAILABLE', 'COMPETITION_ROLE_CONFLICT'].includes(error.code) ? error.message : '本地数据异常，请稍后重试', 'error');
     }
 
     async function fetchOfflineData() {
@@ -1442,10 +1448,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
       db.competitions = COMPETITIONS;
       db.teams = offlineData.teams;
+      db.dissolvedTeams = offlineData.dissolvedTeams;
       db.applications = offlineData.applications;
       db.users = offlineData.users;
       db.profile = profileFromUser(window.currentUser);
-      db.currentRole = db.profile.role;
     }
 
     async function boot() {
@@ -1483,7 +1489,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
               card: savedUser.card
             };
             db.profile = profileFromUser(window.currentUser);
-            db.currentRole = db.profile.role;
             state.tab = 'competitions';
             state.competitionId = null;
             state.teamId = null;
@@ -1512,6 +1517,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function bindGlobalEvents() {
+      window.addEventListener('storage', function (event) {
+        if (event.key !== OFFLINE_DB_KEY || !window.currentUser || state.editingCard) return;
+        if (!$('#modal-overlay').classList.contains('hidden')) return;
+        render();
+      });
       document.addEventListener('click', handleGlobalClick);
       document.addEventListener('input', handleGlobalInput);
       document.addEventListener('change', handleGlobalChange);
@@ -1554,8 +1564,31 @@ Check your Browserslist config to be sure that your targets are set up correctly
         openCompetition(id);
         return;
       }
+      if (action === 'open-category' || action === 'back-categories') {
+        state.competitionCategory = action === 'open-category' ? id : null;
+        state.competitionId = null;
+        state.teamId = null;
+        render();
+        scrollToTop();
+        return;
+      }
       if (action === 'open-team') {
         openTeam(id);
+        return;
+      }
+      if (action === 'withdraw-application') {
+        const application = getApplication(id);
+        if (!isMyApplication(application) || !['pending', 'asking'].includes(application.status)) return;
+        openConfirmModal({
+          title: '撤回申请',
+          description: '撤回后队长无法继续处理这条申请，你仍可查看记录或重新投递。',
+          confirmText: '确认撤回',
+          onConfirm: async function () {
+            await updateLocalApplication(application, { status: 'withdrawn' }, { respondedAt: Date.now() });
+            closeModal();
+            if (await render()) showToast('申请已撤回');
+          }
+        });
         return;
       }
       if (action === 'back-competition') {
@@ -1603,6 +1636,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
       if (action === 'edit-team') {
         openTeamEditor(id);
+        return;
+      }
+      if (action === 'dissolve-team') {
+        const team = getTeam(id);
+        if (!team || !team.isMine || memberCountOf(team) !== 1) return;
+        openConfirmModal({
+          title: '解散队伍',
+          description: '解散「' + team.name + '」后，你的本场队长身份将解除。该队收到的待审核和追问中申请会作废，历史仍可查看。',
+          confirmText: '确认解散',
+          danger: true,
+          onConfirm: async function () {
+            await localClient.dissolveTeam(team.id, currentApplicantId());
+            closeModal();
+            state.teamId = null;
+            if (await render()) showToast('队伍已解散');
+          }
+        });
         return;
       }
       if (action === 'fill-card') {
@@ -1703,6 +1753,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function handleGlobalChange(event) {
+      if (event.target.id === 'vacancy-filter' || event.target.id === 'skill-filter') {
+        if (event.target.id === 'vacancy-filter') state.vacancyOnly = event.target.checked;
+        else state.recruitSkill = event.target.value;
+        const id = event.target.id;
+        render().then(function () { document.getElementById(id)?.focus({ preventScroll: true }); });
+        return;
+      }
       const target = event.target;
       const field = target.dataset.cardField;
       if (!field || !state.cardDraft) return;
@@ -1793,6 +1850,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function switchTab(tab) {
       if (TAB_IDS.indexOf(tab) === -1) return;
       state.tab = tab;
+      if (tab === 'competitions') state.competitionCategory = null;
       state.competitionId = null;
       state.teamId = null;
       state.expandedAppId = null;
@@ -1802,7 +1860,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function openCompetition(id) {
+      state.vacancyOnly = false;
+      state.recruitSkill = '';
       state.tab = 'competitions';
+      const competition = getCompetition(id);
+      state.competitionCategory = competition ? competition.category : null;
       state.competitionId = id;
       state.teamId = null;
       state.expandedAppId = null;
@@ -1843,7 +1905,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function renderAuth(prefillProfile, notice) {
       const profile = prefillProfile || {};
-      const role = profile.role === 'captain' ? 'captain' : 'member';
       const profileMajor = String(profile.major || '').trim();
       const presetMajor = MAJOR_OPTIONS.indexOf(profileMajor) !== -1;
       const customMajor = profileMajor && !presetMajor ? profileMajor : '';
@@ -1873,33 +1934,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
             '<label class="block"><span class="mb-1.5 flex items-center justify-between text-[12px] font-medium text-[#4E5969]"><span>手机号</span><span id="auth-phone-hint" class="text-[#86909C]">需 11 位数字</span></span><input id="auth-phone" name="phone" type="tel" maxlength="11" inputmode="numeric" pattern="[0-9]{11}" autocomplete="tel" placeholder="请输入 11 位手机号" value="' + esc(profile.phone || '') + '" class="control-input"></label>' +
             '<div><label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">专业</span><select id="auth-major" name="major" class="control-input">' + majorOptions + '</select></label>' +
               '<div id="auth-major-custom-wrap" class="' + (selectedMajor === '__other__' ? '' : 'hidden') + ' mt-2"><input id="auth-major-custom" name="majorCustom" type="text" maxlength="30" autocomplete="organization-title" placeholder="请填写你的专业或学院" value="' + esc(customMajor) + '" class="control-input"></div>' +
-              '<p class="mt-1.5 text-[12px] leading-5 text-[#F53F3F]">请填写真实的姓名与专业信息。</p></div>' +
+              '<p class="mt-1.5 text-[12px] leading-5 text-[#F53F3F]">课程演示请使用测试资料。</p></div>' +
           '</div>' +
-          '<div class="mt-5">' +
-            '<p class="mb-2 text-[12px] font-medium text-[#4E5969]">选择身份</p>' +
-            '<div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="选择身份">' +
-              '<label class="block cursor-pointer">' +
-                '<input type="radio" name="auth-role" value="member" class="auth-role-input sr-only" ' + (role === 'member' ? 'checked' : '') + '>' +
-                '<span class="auth-role-option flex min-h-[86px] flex-col justify-between rounded-xl border border-[#E5E6EB] bg-white px-3.5 py-3 text-left">' +
-                  '<span class="flex items-center justify-between"><span class="text-[14px] font-semibold text-[#1D2129]">我是队员</span><span class="auth-role-dot h-4 w-4 rounded-full border border-[#C9CDD4] bg-white"></span></span>' +
-                  '<span class="mt-2 text-[12px] leading-5 text-[#86909C]">浏览比赛、投递优势卡、查看审核状态</span>' +
-                '</span>' +
-              '</label>' +
-              '<label class="block cursor-pointer">' +
-                '<input type="radio" name="auth-role" value="captain" class="auth-role-input sr-only" ' + (role === 'captain' ? 'checked' : '') + '>' +
-                '<span class="auth-role-option flex min-h-[86px] flex-col justify-between rounded-xl border border-[#E5E6EB] bg-white px-3.5 py-3 text-left">' +
-                  '<span class="flex items-center justify-between"><span class="text-[14px] font-semibold text-[#1D2129]">我是队长</span><span class="auth-role-dot h-4 w-4 rounded-full border border-[#C9CDD4] bg-white"></span></span>' +
-                  '<span class="mt-2 text-[12px] leading-5 text-[#86909C]">发布招募队伍、处理收到的投递</span>' +
-                '</span>' +
-              '</label>' +
-            '</div>' +
-          '</div>' +
-          '<div id="auth-error" class="mt-4 hidden rounded-lg border border-[#FFD2C8] bg-[#FFECE8] px-3 py-2.5 text-[12px] leading-5 text-[#CB2634]" role="alert"></div>' +
-          '<button id="auth-submit" type="submit" disabled class="mt-5 flex min-h-[50px] w-full items-center justify-center rounded-xl bg-[#1677FF] text-[15px] font-semibold text-white">进入 TeamUp</button>' +
+          '<button id="auth-submit" type="submit" disabled class="mt-5 min-h-[50px] w-full rounded-xl bg-[#1677FF] text-white">进入 TeamUp</button>' +
           '<p class="mt-3 text-center text-[12px] leading-5 text-[#86909C]">学号 10 位数字、手机号 11 位数字；学号已存在时直接读取本机身份。</p>' +
         '</form>' +
         '<div class="mt-auto pt-6 text-center text-[12px] leading-5 text-[#86909C]">离线演示版 · 数据保存在本机浏览器</div>' +
-        '<p class="mt-2 text-center text-[12px] leading-5 text-[#86909C]">演示队长 2023000001 · 演示队员 2023000002</p>' +
+        '<p class="mt-2 text-center text-[12px] leading-5 text-[#86909C]">演示学号 2023000001 · 2023000002</p>' +
         '<p class="mt-1 text-center text-[12px] leading-5 text-[#86909C]">其余资料可任填，登录后直接进入演示数据</p>' +
       '</div>';
 
@@ -1952,7 +1993,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         major: majorChoice === '__other__'
           ? (majorCustom ? String(majorCustom.value || '').trim() : '')
           : majorChoice,
-        role: (form.querySelector('input[name="auth-role"]:checked') || {}).value || ''
+        role: 'member'
       };
     }
 
@@ -2004,7 +2045,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
         missing.push('手机号必须为 11 位纯数字');
       }
       if (!values.major) missing.push('请输入专业');
-      if (values.role !== 'member' && values.role !== 'captain') missing.push('请选择身份');
       return missing;
     }
 
@@ -2087,13 +2127,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
           role: user.role,
           card: user.card
         };
+        let sessionSaved = true;
         try {
           localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ studentId: user.studentId }));
         } catch (storageError) {
           console.warn('[TeamUp] 无法保存登录状态', storageError);
+          sessionSaved = false;
         }
         db.profile = profileFromUser(window.currentUser);
-        db.currentRole = db.profile.role;
 
         hideAuth();
         state.tab = 'competitions';
@@ -2107,13 +2148,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
         state.lastViewKey = '';
         scrollToTop();
         const rendered = await render();
-        if (rendered) showToast('欢迎，' + user.name + (user.role === 'captain' ? '（队长）' : '（队员）'));
+        if (rendered) showToast(sessionSaved ? '欢迎，' + user.name : '登录状态无法保存，刷新后需要重新登录', sessionSaved ? undefined : 'error');
       } catch (error) {
         if (!state.authVisible) {
           showAuth({ prefill: true });
         }
         reportLocalError(error);
-        showAuthError('登录失败，请稍后重试');
+        showAuthError(error && error.code === 'LOCAL_STORAGE_UNAVAILABLE' ? error.message : '登录失败，请稍后重试');
       } finally {
         hideGlobalLoading();
         authBusy = false;
@@ -2127,8 +2168,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function logout() {
       window.currentUser = null;
       db.profile = profileFromUser(null);
-      db.currentRole = 'member';
       db.teams = [];
+      db.dissolvedTeams = [];
       db.applications = [];
       db.users = [];
       try {
@@ -2155,7 +2196,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function updateHeader() {
       const label = $('#role-chip-label');
-      if (label) label.textContent = db.currentRole === 'member' ? '队员' : '队长';
+      if (label) label.textContent = '个人账号';
     }
 
     function updateTabbar() {
@@ -2166,9 +2207,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       });
       const badge = $('#dynamic-badge');
       if (badge) {
-        const pendingCount = db.currentRole === 'captain'
-          ? ownPendingApplications().length
-          : 0;
+        const pendingCount = ownPendingApplications().length;
         badge.textContent = pendingCount > 9 ? '9+' : String(pendingCount);
         badge.classList.toggle('hidden', pendingCount === 0);
       }
@@ -2229,7 +2268,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         updateTabbar();
 
-        const viewKey = state.tab + '|' + (state.competitionId || '') + '|' + (state.teamId || '') + '|' + db.currentRole;
+        const viewKey = state.tab + '|' + (state.competitionId || '') + '|' + (state.teamId || '');
         if (viewKey !== state.lastViewKey) {
           state.lastViewKey = viewKey;
           main.classList.remove('view-enter');
@@ -2282,7 +2321,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         '</div>' +
         '<p class="relative z-[1] mt-3 text-[14px] leading-6 text-[#4E5969]">' + esc(competition.focus) + '</p>' +
         '<div class="relative z-[1] mt-4 rounded-xl border border-[#DCE9FA] bg-white/80 px-3.5 py-3">' +
-          '<div class="flex items-center gap-2 text-[12px] font-medium text-[#4E5969]">' + icon('calendar', 'h-4 w-4 text-[#1677FF]') + '<span>报名时间</span></div>' +
+          '<div class="flex items-center gap-2 text-[12px] font-medium text-[#4E5969]">' + icon('calendar', 'h-4 w-4 text-[#1677FF]') + '<span>演示报名时间</span></div>' +
           '<div class="mt-1.5 flex items-center gap-2 text-[14px] font-semibold text-[#1D2129]"><span>' + esc(registration.startText) + '</span><span class="text-[#C9CDD4]">—</span><span>' + esc(registration.endText) + '</span></div>' +
         '</div>' +
         '<div class="relative z-[1] mt-3 flex items-center justify-between">' +
@@ -2292,12 +2331,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
       '</button>';
     }
 
-    function teamCardHtml(team, competition) {
+    function teamCardHtml(team, competition, recruiting) {
       const full = isTeamFull(team);
       const memberPreview = (team.members || []).slice(0, 3);
       const tags = Array.isArray(team.tags) ? team.tags : [];
       const overlap = team.lookingFor?.filter(tag => db.profile.card?.skills?.includes(tag)) || [];
-      return '<button type="button" data-action="open-team" data-id="' + esc(team.id) + '" class="tu-card block w-full p-4 text-left transition-colors active:bg-[#FAFBFC]">' +
+      return '<button type="button" data-action="open-team" data-id="' + esc(team.id) + '" class="recruit-card tu-card block w-full p-4 text-left transition-colors active:bg-[#FAFBFC]">' +
         '<div class="flex items-start justify-between gap-3">' +
           '<div class="min-w-0">' +
             '<div class="flex flex-wrap items-center gap-2">' +
@@ -2305,13 +2344,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
               (isOwnedTeam(team) ? '<span class="chip chip-normal">我发布的</span>' : '') +
               (full
                 ? '<span class="chip chip-normal">已满员</span>'
-                : '<span class="chip chip-brand">招 ' + recruitCountOf(team) + ' 人</span>') +
+                : '<span class="chip chip-brand">剩 ' + recruitCountOf(team) + ' 个名额</span>') +
             '</div>' +
-            '<p class="mt-2 clamp-2 text-[12px] leading-[1.7] text-[#4E5969]">' + esc(team.intro) + '</p>' +
+            (recruiting && competition ? '<p class="mt-2 text-[12px] font-medium text-[#2457A6]">' + esc(competition.name) + '</p>' : '') +
+            '<p class="mt-2 clamp-2 text-[13px] leading-5 text-[#4E5969]">' + esc(team.intro) + '</p>' +
           '</div>' +
           icon('chevronRight', 'mt-1 h-4 w-4 shrink-0 text-[#C9CDD4]') +
         '</div>' +
-        (tags.length
+        (recruiting && (team.needText || team.lookingFor.length)
+          ? '<div class="recruit-details text-[13px] leading-5"><strong>' + esc(team.lookingFor.length ? team.lookingFor.join(' · ') : '招募要求') + '</strong>' + esc(team.needText) + '</div>'
+          : '') +
+        (!recruiting && tags.length
           ? '<div class="mt-3 flex flex-wrap gap-1.5">' + tags.map(function (tag) {
               return '<span class="rounded-md bg-[#F7F8FA] px-2 py-1 text-[12px] leading-none text-[#4E5969]">' + esc(tag) + '</span>';
             }).join('') + '</div>'
@@ -2329,15 +2372,75 @@ Check your Browserslist config to be sure that your targets are set up correctly
             '<span>' + memberCountOf(team) + ' / ' + teamCapacity(team) + ' 人</span>' +
             (competition ? '<span class="text-[#E5E6EB]">·</span><span>' + esc(competition.short) + '</span>' : '') +
           '</span>' +
-          '<span class="text-[12px] font-medium ' + (full ? 'text-[#86909C]' : 'text-[#1677FF]') + '">' + (full ? '查看详情' : '还缺 ' + recruitCountOf(team) + ' 人') + '</span>' +
+          '<span class="text-[12px] font-semibold text-[#2457A6]">' + (recruiting && !full ? '查看招募' : '查看详情') + '</span>' +
         '</div>' +
       '</button>';
     }
 
+    const HERO_MOTTOS = [
+      '让想法迈出第一步，和伙伴一起走得更远。',
+      '把好奇变成问题，把问题做成作品。',
+      '先做出一个小版本，再一起把它做好。',
+      '不同的长处，能拼出更完整的答案。',
+      '每一次动手尝试，都让想法更进一步。'
+    ];
+    const heroMotto = (function () {
+      const key = 'teamup_hero_motto_index';
+      const randomIndex = Math.floor(Math.random() * HERO_MOTTOS.length);
+      try {
+        const saved = sessionStorage.getItem(key);
+        const previous = saved === null ? -1 : Number(saved);
+        const index = Number.isInteger(previous) && previous >= 0 && previous < HERO_MOTTOS.length
+          ? (previous + 1) % HERO_MOTTOS.length
+          : randomIndex;
+        sessionStorage.setItem(key, String(index));
+        return HERO_MOTTOS[index];
+      } catch {
+        return HERO_MOTTOS[randomIndex];
+      }
+    })();
+
     function renderCompetitionsTab(main) {
-      const competitions = db.competitions;
+      const category = state.competitionCategory;
+      if (!category) {
+        const categoryDetails = {
+          '综合类': ['spark', '创新大赛 · 挑战杯'],
+          '计算机类': ['doc', '软件杯 · 蓝桥杯'],
+          '电子信息类': ['plus', '电子设计 · 智能汽车'],
+          '经管类': ['users', '三创赛 · 市场调查']
+        };
+        const sections = COMPETITION_CATEGORIES.map(function (name) {
+          const count = db.competitions.filter(function (competition) { return competition.category === name; }).length;
+          const detail = categoryDetails[name];
+          return '<button type="button" data-action="open-category" data-id="' + esc(name) + '" class="discovery-category">' +
+            '<span class="tile-accent flex w-full items-center justify-between gap-1">' +
+              '<span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white">' + icon(detail[0], 'h-5 w-5') + '</span>' +
+              '<span class="text-[12px]">' + count + ' 场</span></span>' +
+            '<span class="mt-3 text-[16px] font-semibold">' + esc(name) + '</span>' +
+            '<span class="mt-1 text-[12px] leading-5 text-[#4E5969]">' + esc(detail[1]) + '</span></button>';
+        }).join('');
+        const featured = db.competitions.filter(function (competition) {
+          return teamsForCompetition(competition.id).some(function (team) { return !isTeamFull(team); });
+        }).slice(0, 2);
+        main.innerHTML = '<section class="discovery-hero">' +
+          '<div class="relative z-[1]">' +
+          '<p class="text-[13px] font-medium text-white/90">校园竞赛</p>' +
+          '<h1 class="mt-2 text-[27px] font-semibold leading-tight">找比赛，找队友</h1>' +
+          '<p class="hero-motto">' + esc(heroMotto) + '</p>' +
+          '<p class="mt-3 text-[13px] text-white/90">' + COMPETITION_CATEGORIES.length + ' 个类型 · ' + db.competitions.length + ' 场赛事</p>' +
+          '</div></section>' +
+          '<h2 class="mb-3 mt-5 text-[16px] font-semibold">按类型浏览</h2>' +
+          '<div class="grid grid-cols-2 gap-3">' + sections + '</div>' +
+          (featured.length ? '<h2 class="mb-3 mt-5 text-[16px] font-semibold">正在招募的比赛</h2><div class="space-y-2">' +
+            featured.map(function (competition) {
+              return '<button type="button" data-action="open-competition" data-id="' + esc(competition.id) + '" class="tu-card flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13px] font-medium">' +
+                esc(competition.name) + icon('chevronRight', 'h-4 w-4 shrink-0 text-[#1677FF]') + '</button>';
+            }).join('') + '</div>' : '');
+        return;
+      }
+      const competitions = db.competitions.filter(function (competition) { return competition.category === category; });
       const cards = competitions.map(competitionCardHtml).join('');
-      main.innerHTML = pageHeading('比赛', '先选比赛，再找到正在招募的队伍', '<span class="mt-1 shrink-0 rounded-full border border-[#E5E6EB] bg-white px-2.5 py-1 text-[12px] text-[#4E5969]">' + competitions.length + ' 场</span>') +
+      main.innerHTML = backButton('返回比赛类型', 'back-categories') + pageHeading(category, '选择比赛查看队伍', '') +
         '<div class="space-y-4">' + cards + '</div>' +
         '<div class="mt-4 flex items-start gap-2 rounded-xl border border-[#E5E6EB] bg-white px-3.5 py-3 text-[12px] leading-5 text-[#86909C]">' +
           '<span class="mt-0.5 shrink-0 text-[#1677FF]">' + icon('info', 'h-3.5 w-3.5') + '</span>' +
@@ -2357,30 +2460,68 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const openSlots = teams.reduce(function (sum, team) { return sum + recruitCountOf(team); }, 0);
       const registration = registrationMeta(competition);
 
-      main.innerHTML = backButton('返回比赛', 'back-competition') +
-        '<section class="competition-card mb-4 overflow-hidden">' +
+      main.innerHTML = backButton('返回' + competition.category, 'back-competition') +
+        '<section class="event-detail-hero mb-4">' +
+          '<p class="text-[13px] font-medium">' + esc(competition.category) + ' · ' + esc(competition.level) + '</p>' +
+          '<h1 class="mt-2 text-[24px] font-semibold leading-tight">' + esc(competition.name) + '</h1>' +
+          '<p class="mt-2 text-[13px] leading-5 text-white/90">' + esc(competition.focus) + '</p>' +
+          '<div class="event-metrics text-[13px]"><span><strong>' + teams.length + '</strong> 支队伍</span><span><strong>' + openSlots + '</strong> 个空缺</span></div>' +
+        '</section>' +
+        competitionParticipationHtml(competition, teams) +
+        '<details class="tu-card mb-4 overflow-hidden"><summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold">赛事介绍与演示报名信息</summary>' +
           '<div class="relative z-[1] p-5">' +
             '<div class="flex flex-wrap items-center gap-2">' + levelBadgeHtml(competition.level) + '<span class="chip ' + registration.chipClass + '">' + esc(registration.text) + '</span></div>' +
-            '<h1 class="mt-3 text-[21px] font-semibold leading-8 tracking-[-0.02em] text-[#1D2129]">' + esc(competition.name) + '</h1>' +
-            '<p class="mt-1 text-[12px] leading-5 text-[#4E5969]">' + esc(competition.focus) + '</p>' +
             '<div class="mt-4 rounded-xl border border-[#DCE9FA] bg-white/80 px-3.5 py-3">' +
               '<div class="flex items-center justify-between gap-3 text-[12px]"><span class="flex items-center gap-1.5 text-[#4E5969]">' + icon('calendar', 'h-4 w-4 text-[#1677FF]') + '报名开始</span><span class="font-semibold text-[#1D2129]">' + esc(formatDeadline(competition.regStart)) + '</span></div>' +
               '<div class="mt-2 flex items-center justify-between gap-3 border-t border-[#E8F1FD] pt-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#4E5969]">' + icon('clock', 'h-4 w-4 text-[#1677FF]') + '报名截止</span><span class="font-semibold text-[#1D2129]">' + esc(formatDeadline(competition.regEnd)) + '</span></div>' +
             '</div>' +
             '<p class="mt-3 text-[14px] leading-6 text-[#4E5969]">' + esc(competition.description) + '</p>' +
+            '<p class="mt-2 text-[12px] text-[#4E5969]">报名状态、日期和队伍规模均为演示设定。</p>' +
           '</div>' +
-          '<div class="relative z-[1] grid grid-cols-3 border-t border-[#DCE9FA] bg-white/60">' +
-            '<div class="px-3 py-3 text-center"><p class="text-[16px] font-semibold leading-6 text-[#1D2129]">' + teams.length + '</p><p class="mt-0.5 text-[12px] text-[#6B7785]">支队伍</p></div>' +
-            '<div class="border-x border-[#DCE9FA] px-3 py-3 text-center"><p class="text-[16px] font-semibold leading-6 text-[#1677FF]">' + openSlots + '</p><p class="mt-0.5 text-[12px] text-[#6B7785]">个空缺</p></div>' +
-            '<div class="px-3 py-3 text-center"><p class="text-[14px] font-semibold leading-6 text-[#1D2129]">' + competition.minSize + '–' + competition.maxSize + ' 人</p><p class="mt-0.5 text-[12px] text-[#6B7785]">队伍规模</p></div>' +
-          '</div>' +
-        '</section>' +
+          '<p class="px-5 pb-4 text-[13px]">演示队伍规模 ' + competition.minSize + '–' + competition.maxSize + ' 人</p>' +
+        '</details>' +
         '<div class="mb-2.5 flex items-end justify-between">' +
           '<h2 class="text-[15px] font-semibold text-[#1D2129]">队伍列表</h2>' +
           '<span class="text-[12px] text-[#86909C]">按队伍查看详情</span>' +
         '</div>' +
-        (teams.length
-          ? '<div class="space-y-3">' + teams.map(function (team) { return teamCardHtml(team, competition); }).join('') + '</div>'
+        competitionRecruitmentHtml(competition, teams);
+    }
+
+    function competitionParticipationHtml(competition, teams) {
+      const applications = db.applications.filter(app => app.competitionId === competition.id && isMyApplication(app));
+      const myTeam = teams.find(team => team.isMine);
+      const joined = applications.find(app => app.status === 'approved');
+      const awaiting = applications.filter(app => ['pending', 'asking'].includes(app.status)).length;
+      const actionClass = ' class="event-action"';
+      let status = '尚未加入队伍';
+      let actions = '<button type="button" data-action="create-team"' + actionClass + '>创建队伍</button>';
+      if (myTeam || joined) {
+        status = myTeam ? '本场队长 · ' + myTeam.name : '本场队员 · ' + joined.teamName;
+        actions = '<button type="button" data-action="open-team" data-id="' + esc(myTeam ? myTeam.id : joined.teamId) + '"' + actionClass + '>' +
+          (myTeam ? '管理我的队伍' : '查看我的队伍') + '</button>';
+      } else if (awaiting) {
+        status = awaiting + ' 条申请等待处理';
+        actions += '<button type="button" data-action="go-dynamic"' + actionClass + '>查看投递</button>';
+      } else if (applications.length) {
+        actions += '<button type="button" data-action="go-dynamic"' + actionClass + '>查看投递历史</button>';
+      }
+      return '<section class="event-participation tu-card mb-4 p-4"><h2 class="text-[14px] font-semibold">我的参赛状态</h2>' +
+        '<p class="mt-1 text-[13px] text-[#4E5969]">' + esc(status) + '</p>' +
+        '<div class="mt-3 flex flex-wrap gap-2">' + actions + '</div></section>';
+    }
+
+    function competitionRecruitmentHtml(competition, teams) {
+      const skills = [...new Set(teams.flatMap(team => team.lookingFor))];
+      const visible = teams.filter(team => (!state.vacancyOnly || !isTeamFull(team)) &&
+        (!state.recruitSkill || team.lookingFor.includes(state.recruitSkill)));
+      return (teams.length ? '<div class="team-filters">' +
+        '<label class="team-filter-control"><input id="vacancy-filter" type="checkbox"' + (state.vacancyOnly ? ' checked' : '') + '>仅看有空缺</label>' +
+        '<label class="team-filter-control"><span>招募岗位</span><select id="skill-filter"><option value="">全部</option>' +
+        skills.map(skill => '<option value="' + esc(skill) + '"' + (state.recruitSkill === skill ? ' selected' : '') + '>' + esc(skill) + '</option>').join('') +
+        '</select></label></div>' : '') +
+        (visible.length
+          ? '<div class="space-y-3">' + visible.map(function (team) { return teamCardHtml(team, competition, true); }).join('') + '</div>'
+          : teams.length ? emptyState({ icon: 'search', title: '没有符合筛选条件的队伍', description: '试试取消空缺筛选或选择其他岗位。' })
           : emptyState({ icon: 'users', title: '这场比赛还没有队伍', description: '可以稍后再来看看，新发布的队伍会保存在本机浏览器。' }));
     }
 
@@ -2400,7 +2541,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
       const myApplication = db.applications.find(function (app) {
-        return app.teamId === team.id && isMyApplication(app);
+        return app.teamId === team.id && !['voided', 'withdrawn'].includes(app.status) && isMyApplication(app);
       });
       const approvedOtherTeam = db.applications.find(function (app) {
         return app.competitionId === team.competitionId && app.status === 'approved' && app.teamId !== team.id && isMyApplication(app);
@@ -2411,7 +2552,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const full = isTeamFull(team);
       let actionArea = '';
 
-      if (db.currentRole === 'member') {
+      if (!team.isMine && !captainsCompetition(team.competitionId)) {
         if (team.isMine) {
           actionArea = '<div class="rounded-xl border border-[#BEDAFF] bg-[#E8F3FF] px-3.5 py-3 text-[12px] leading-5 text-[#1677FF]">这是你发布的队伍，不能向自己投递。请让队员账号登录后投递。</div>' +
             '<button type="button" disabled class="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#F2F3F5] text-[15px] font-medium text-[#86909C]">不能投递自己的队伍</button>';
@@ -2449,7 +2590,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '</div>' +
           '<button type="button" data-action="go-dynamic" class="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1677FF] text-[14px] font-medium text-white">处理投递' + (pendingForTeam ? ' · ' + pendingForTeam : '') + '</button>';
       } else {
-        actionArea = '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3.5 py-3 text-[12px] leading-5 text-[#4E5969]">当前为队长视角，不支持向队伍投递。收到的申请会按比赛出现在“动态”中。</div>' +
+        actionArea = '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3.5 py-3 text-[12px] leading-5 text-[#4E5969]">你已是本场比赛的队长，不能投递其他队伍。</div>' +
           (ownedTeams().length
             ? '<button type="button" data-action="open-my-team" class="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#1677FF] bg-white text-[15px] font-medium text-[#1677FF]">查看我的队伍</button>'
             : '<button type="button" data-action="create-team" class="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1677FF] text-[15px] font-medium text-white">发布招募队伍</button>');
@@ -2484,7 +2625,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '<div class="mt-3 space-y-3 text-[12px] leading-5 text-[#4E5969]">' +
             '<div class="flex items-start gap-2.5"><span class="mt-0.5 text-[#86909C]">' + icon('user', 'h-4 w-4') + '</span><div><p class="text-[#86909C]">队长</p><p class="font-medium text-[#1D2129]">' + esc(teamCaptainName(team)) + '</p></div></div>' +
             '<div class="flex items-start gap-2.5"><span class="mt-0.5 text-[#86909C]">' + icon('clock', 'h-4 w-4') + '</span><div><p class="text-[#86909C]">固定讨论</p><p>' + esc(team.meeting || '待约定') + '</p></div></div>' +
-            '<div class="flex items-start gap-2.5"><span class="mt-0.5 text-[#86909C]">' + icon('calendar', 'h-4 w-4') + '</span><div><p class="text-[#86909C]">报名截止</p><p>' + esc(formatDeadline(competition.regEnd)) + '</p></div></div>' +
+            '<div class="flex items-start gap-2.5"><span class="mt-0.5 text-[#86909C]">' + icon('calendar', 'h-4 w-4') + '</span><div><p class="text-[#86909C]">演示报名截止</p><p>' + esc(formatDeadline(competition.regEnd)) + '</p></div></div>' +
           '</div>' +
         '</section>' +
         (team.needText
@@ -2517,11 +2658,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function renderDynamicTab(main) {
-      if (db.currentRole === 'member') {
-        renderMemberDynamic(main);
-      } else {
-        renderCaptainDynamic(main);
-      }
+      renderMemberDynamic(main);
+      if (!ownedTeams().length) return;
+      const received = document.createElement('section');
+      received.className = 'mt-6';
+      renderCaptainDynamic(received);
+      main.append(received);
     }
 
     function renderMemberDynamic(main) {
@@ -2552,7 +2694,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       main.innerHTML = pageHeading(
         '动态',
-        '队员视角 · 查看投递状态与队长反馈',
+        '查看我发出的申请与反馈',
         '<span class="mt-1 shrink-0 rounded-full border border-[#E5E6EB] bg-white px-2.5 py-1 text-[12px] text-[#4E5969]">' + applications.length + ' 条投递</span>'
       ) + stats + list +
       '<div class="mt-4 flex items-start gap-2 rounded-xl border border-[#E5E6EB] bg-white px-3.5 py-3 text-[12px] leading-5 text-[#86909C]">' +
@@ -2562,8 +2704,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function memberApplicationCardHtml(application) {
-      const team = getTeam(application.teamId);
-      const competition = team ? getCompetition(team.competitionId) : null;
+      const competition = getCompetition(application.competitionId);
       const meta = responseMeta(application);
       const expanded = state.expandedAppId === application.id;
       const staleClass = meta.overdue ? ' is-stale' : '';
@@ -2573,25 +2714,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="min-w-0">' +
               '<p class="flex items-center gap-1.5 text-[12px] text-[#86909C]"><span class="rounded bg-[#F7F8FA] px-1.5 py-0.5 text-[12px] leading-4 text-[#4E5969]">' + esc(competition ? competition.short : '比赛') + '</span><span>投递给</span></p>' +
-              '<h3 class="mt-1 clamp-1 text-[16px] font-semibold leading-6 text-[#1D2129]">' + esc(team ? team.name : '未知队伍') + '</h3>' +
+              '<h3 class="mt-1 clamp-1 text-[16px] font-semibold leading-6 text-[#1D2129]">' + esc(application.teamName) + '</h3>' +
               '<p class="mt-0.5 text-[12px] text-[#86909C]">投递于 ' + esc(relativeTime(application.appliedAt)) + '</p>' +
             '</div>' +
             '<div class="shrink-0 pt-0.5">' + responseBadge(meta) + '</div>' +
           '</div>' +
           '<div class="mt-3 flex items-center justify-between gap-2">' +
             '<div class="flex items-center gap-2">' + statusPill(application.status) +
-              '<span class="text-[12px] text-[#86909C]">' + (application.status === 'pending' ? '等待队长处理' : application.status === 'asking' ? '队长已追问' : application.status === 'approved' ? '队伍已接收' : '查看拒绝理由') + '</span>' +
+              '<span class="text-[12px] text-[#86909C]">' + (application.status === 'rejected' ? '查看拒绝理由' : '查看申请详情') + '</span>' +
             '</div>' +
             '<span class="flex items-center gap-0.5 text-[12px] text-[#86909C]">' + (expanded ? '收起' : '查看卡片') + icon('chevronDown', 'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')) + '</span>' +
           '</div>' +
         '</button>' +
         '<div class="px-4 pb-4">' + memberStatusFeedback(application, meta) +
+        (['pending', 'asking'].includes(application.status)
+          ? '<button type="button" data-action="withdraw-application" data-id="' + esc(application.id) + '" class="mt-2 min-h-[44px] px-3 text-[13px] text-[#B42318]">撤回申请</button>' : '') +
           (expanded ? renderSnapshot(application.cardSnapshot) : '') +
         '</div>' +
       '</article>';
     }
 
     function memberStatusFeedback(application, meta) {
+      if (application.status === 'withdrawn') return '<p class="text-[12px] text-[#4E5969]">你已撤回这条申请。</p>';
       if (application.status === 'pending') {
         let html = '<div class="rounded-lg bg-[#F7F8FA] px-3 py-2.5 text-[12px] leading-5 text-[#4E5969]">' +
           (meta.overdue ? '这笔投递已超过 48 小时仍未处理，已排到列表末尾。' : '队长还未处理，请继续关注状态变化。') +
@@ -2628,6 +2772,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
             ? '<div class="mt-2 flex items-center justify-between gap-2 border-t border-[#C6F1CB] pt-2"><span class="text-[#1D2129]">队长手机号：<span class="font-semibold tracking-wide">' + esc(phone) + '</span></span><button type="button" data-action="copy-phone" data-phone="' + esc(phone) + '" class="flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#AFF0B5] bg-white px-3 text-[12px] font-medium text-[#008A20]">复制</button></div>'
             : '<div class="mt-2 border-t border-[#C6F1CB] pt-2 text-[#4E5969]">队长暂未留下手机号。</div>') +
         '</div>';
+      }
+      if (application.status === 'voided') {
+        return '<p class="text-[12px] text-[#4E5969]">' + esc(application.voidReason) + '</p>';
       }
       if (application.status === 'rejected') {
         return '<div class="rounded-lg border border-[#FFD2C8] bg-[#FFECE8] px-3 py-2.5 text-[12px] leading-5 text-[#CB2634]">' +
@@ -2699,7 +2846,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '</section>'
         : '';
 
-      main.innerHTML = pageHeading('动态', '队长视角 · 只展示投递给你的队伍的申请', pendingCountBadge) + content + handledHtml;
+      main.innerHTML = pageHeading('收到的申请', '处理投递给你发布的队伍的申请', pendingCountBadge) + content + handledHtml;
     }
 
     function captainApplicationCardHtml(application) {
@@ -2711,7 +2858,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const snapshot = normalizeCard(application.cardSnapshot) || { selfIntro: '', deliverableLinks: [], hours: 0, unknown: '', negatives: [], skills: [], wantsToLearn: false, phone: '' };
       const linkCount = snapshot.deliverableLinks.length;
       const summaryParts = ['每周可投入 ' + Number(snapshot.hours || 0) + ' 小时'];
-      if (snapshot.selfIntro) summaryParts.push('含自我介绍');
+      if (snapshot.selfIntro) summaryParts.push('含能负责的任务');
       if (linkCount) summaryParts.push(linkCount + ' 个链接');
       summaryParts.push(relativeTime(application.appliedAt) + '投递');
       const summaryHtml = summaryParts.map(function (part, index) {
@@ -2780,17 +2927,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function renderSnapshot(card, title) {
-      const snapshot = normalizeCard(card) || { selfIntro: '', deliverableLinks: [], hours: 0, unknown: '', negatives: [], skills: [], wantsToLearn: false, phone: '' };
+      const snapshot = normalizeCard(card);
+      if (!snapshot) return '';
       const links = snapshot.deliverableLinks;
-      const negatives = snapshot.negatives;
       return '<div class="mt-3 rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] p-3.5">' +
-        '<div class="flex items-center justify-between gap-2">' +
-          '<p class="text-[12px] font-semibold text-[#1D2129]">' + esc(title || '本次投递优势卡') + '</p>' +
-          '<span class="rounded bg-white px-1.5 py-0.5 text-[12px] text-[#86909C]">快照</span>' +
+        '<p class="text-[13px] font-semibold">' + esc(title || '本次投递优势卡') + '</p>' +
+        '<div class="mt-3 rounded-lg bg-[#E8F3FF] p-3">' +
+          '<p class="text-[12px] font-semibold text-[#2457A6]">能负责的任务</p>' +
+          '<p class="mt-1 whitespace-pre-wrap break-words text-[14px]">' + esc(snapshot.selfIntro || '未填写') + '</p>' +
+          (snapshot.skills.length ? '<p class="mt-2 text-[13px]">' + esc(snapshot.skills.join(' · ')) + '</p>' : '') +
+          '<p class="mt-2 text-[13px] font-semibold">每周可投入 ' + Number(snapshot.hours || 0) + ' 小时</p>' +
         '</div>' +
-        (snapshot.selfIntro
-          ? '<div class="mt-3"><p class="text-[12px] font-medium text-[#86909C]">自我介绍</p><p class="mt-1 whitespace-pre-wrap text-[12px] leading-5 text-[#4E5969]">' + esc(snapshot.selfIntro) + '</p></div>'
-          : '') +
         (links.length
           ? '<div class="mt-3">' +
               '<p class="text-[12px] font-medium text-[#86909C]">交付物链接</p>' +
@@ -2803,37 +2950,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
               }).join('') + '</div>' +
             '</div>'
           : '') +
-        ((snapshot.skills.length || snapshot.wantsToLearn)
-          ? '<div class="mt-3"><p class="text-[12px] font-medium text-[#86909C]">技能标签</p><div class="mt-1.5 flex flex-wrap gap-1.5">' +
-              (snapshot.wantsToLearn ? '<span class="rounded-md border border-[#FFCF8B] bg-[#FFF7E8] px-2 py-1 text-[12px] leading-none text-[#FF7D00]">想学 · 愿意打杂</span>' : '') +
-              snapshot.skills.map(function (skill) { return '<span class="rounded-md border border-[#BEDAFF] bg-[#E8F3FF] px-2 py-1 text-[12px] leading-none text-[#1677FF]">' + esc(skill) + '</span>'; }).join('') +
-            '</div></div>'
-          : '') +
-        '<div class="mt-3 grid grid-cols-2 gap-2">' +
-          '<div class="rounded-lg border border-[#E5E6EB] bg-white px-2.5 py-2"><p class="text-[12px] text-[#86909C]">每周可投入</p><p class="mt-0.5 text-[14px] font-semibold text-[#1D2129]">' + Number(snapshot.hours || 0) + ' 小时</p></div>' +
-          '<div class="rounded-lg border border-[#E5E6EB] bg-white px-2.5 py-2"><p class="text-[12px] text-[#86909C]">我不能做什么</p><p class="mt-0.5 text-[14px] font-semibold text-[#1D2129]">' + negatives.length + ' 项</p></div>' +
-        '</div>' +
-        '<div class="mt-2 rounded-lg border border-[#E5E6EB] bg-white px-2.5 py-2">' +
-          '<p class="text-[12px] text-[#86909C]">遇到不会的怎么办</p>' +
-          '<p class="mt-1 whitespace-pre-wrap text-[12px] leading-5 text-[#4E5969]">' + esc(snapshot.unknown || '未填写') + '</p>' +
-        '</div>' +
-        '<div class="mt-3">' +
-          '<p class="text-[12px] font-medium text-[#86909C]">我不能做什么</p>' +
-          '<div class="mt-1.5 flex flex-wrap gap-1.5">' +
-            (negatives.length
-              ? negatives.map(function (tag) { return '<span class="rounded-md border border-[#E5E6EB] bg-white px-2 py-1 text-[12px] leading-none text-[#4E5969]">' + esc(tag) + '</span>'; }).join('')
-              : '<span class="text-[12px] text-[#86909C]">未填写</span>') +
-          '</div>' +
-        '</div>' +
+        (snapshot.unknown ? '<p class="mt-3 whitespace-pre-wrap break-words text-[13px]">协作习惯 · ' + esc(snapshot.unknown) + '</p>' : '') +
+        (snapshot.negatives.length ? '<p class="mt-3 break-words text-[13px]">协作偏好与时间安排 · ' + esc(snapshot.negatives.join(' · ')) + '</p>' : '') +
+        (snapshot.wantsToLearn ? '<p class="mt-3 text-[13px]">愿意学习新任务</p>' : '') +
       '</div>';
     }
 
     function renderTeamsTab(main) {
-      if (db.currentRole === 'member') {
-        renderMemberTeams(main);
-      } else {
-        renderCaptainTeams(main);
-      }
+      renderCaptainTeams(main);
+      const joined = document.createElement('section');
+      joined.className = 'mt-6';
+      renderMemberTeams(joined);
+      main.append(joined);
     }
 
     function renderMemberTeams(main) {
@@ -2856,7 +2984,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       const openHtml = openTeams.length
         ? '<div class="space-y-3">' + openTeams.map(function (team) {
-            return teamCardHtml(team, getCompetition(team.competitionId));
+            return teamCardHtml(team, getCompetition(team.competitionId), true);
           }).join('') + '</div>'
         : emptyState({
             icon: 'users',
@@ -2868,7 +2996,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       main.innerHTML = pageHeading(
         '队伍',
-        '队员视角 · 已加入的队伍与开放招募',
+        '已加入的队伍与开放招募',
         '<span class="mt-1 shrink-0 rounded-full border border-[#E5E6EB] bg-white px-2.5 py-1 text-[12px] text-[#4E5969]">' + openTeams.length + ' 支在招</span>'
       ) +
       '<section class="mb-5">' +
@@ -2876,10 +3004,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
         joinedHtml +
       '</section>' +
       '<section>' +
-        '<div class="mb-2.5 flex items-center justify-between"><h2 class="text-[14px] font-semibold text-[#1D2129]">开放招募</h2><span class="text-[12px] text-[#86909C]">按比赛分布</span></div>' +
+        '<h2 class="mb-1 text-[15px] font-semibold text-[#1D2129]">正在招募的队伍</h2>' +
+        '<p class="mb-3 text-[12px] text-[#4E5969]">其他同学发布的招募，点开可查看要求和申请状态。</p>' +
         openHtml +
       '</section>' +
       '<p class="mt-4 pb-2 text-center text-[12px] leading-5 text-[#86909C]">队伍名额会随队长处理投递而更新</p>';
+    }
+
+    function dissolveTeamButton(team) {
+      return memberCountOf(team) === 1
+        ? '<button type="button" data-action="dissolve-team" data-id="' + esc(team.id) + '" class="mt-2 min-h-[44px] px-2 text-[13px] text-[#B42318]">解散队伍</button>'
+        : '';
     }
 
     function managedTeamCardHtml(team) {
@@ -2913,6 +3048,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             '<button type="button" data-action="view-team-members" data-id="' + esc(team.id) + '" class="flex min-h-[44px] items-center justify-center rounded-lg border border-[#E5E6EB] bg-white text-[14px] font-medium text-[#4E5969]">成员</button>' +
             '<button type="button" data-action="open-team" data-id="' + esc(team.id) + '" class="flex min-h-[44px] items-center justify-center rounded-lg bg-[#1677FF] text-[14px] font-medium text-white">详情</button>' +
           '</div>' +
+          dissolveTeamButton(team) +
         '</div>' +
       '</article>';
     }
@@ -2957,10 +3093,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function openTeamEditor(teamId) {
-      if (db.currentRole !== 'captain') {
-        showToast('只有队长可以发布队伍', 'error');
-        return;
-      }
       const existing = teamId ? getTeam(teamId) : null;
       if (teamId && (!existing || !existing.isMine)) {
         showToast('只能编辑自己发布的队伍', 'error');
@@ -2970,7 +3102,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const draft = existing ? Object.assign({}, existing, {
         recruitCount: existing.targetRecruitCount != null ? existing.targetRecruitCount : existing.recruitCount
       }) : {
-        competitionId: db.competitions[0] ? db.competitions[0].id : '',
+        competitionId: state.competitionId || db.competitions[0]?.id || '',
         name: '',
         intro: '',
         needText: '',
@@ -2984,7 +3116,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         title: existing ? '编辑队伍' : '创建招募队伍',
         description: existing ? '修改后会同步到比赛和队伍列表。' : '把比赛、目标和缺人要求写清楚，队员才能判断是否合适。',
         body: '<form id="team-editor-form" novalidate class="space-y-4">' +
-            '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">选择比赛</span><select data-team-field="competitionId" class="control-input">' + options + '</select></label>' +
+            '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">选择比赛</span><select data-team-field="competitionId" class="control-input" ' + (existing ? 'disabled' : '') + '>' + options + '</select></label>' +
             '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">队伍名称</span><input data-team-field="name" type="text" maxlength="20" autocomplete="off" placeholder="例如：极光智能车队" value="' + esc(draft.name || '') + '" class="control-input"></label>' +
             '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">队伍介绍</span><textarea data-team-field="intro" maxlength="120" rows="3" placeholder="项目在做什么、目前进展、希望找什么方向的队友" class="control-input">' + esc(draft.intro || '') + '</textarea></label>' +
             '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">缺人要求</span><textarea data-team-field="needText" maxlength="100" rows="3" placeholder="例如：需要一名会前端、每周能投入 10 小时以上的队友" class="control-input">' + esc(draft.needText || '') + '</textarea></label>' +
@@ -2995,7 +3127,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
               }).join('') +
             '</div><p class="mt-1.5 text-[12px] leading-5 text-[#86909C]">队员优势卡里有相同技能时，会显示匹配标签。</p></div>' +
             '<label class="block"><span class="mb-1.5 block text-[12px] font-medium text-[#4E5969]">目标招募人数</span><input data-team-field="recruitCount" type="number" min="0" max="20" step="1" inputmode="numeric" value="' + Number(draft.recruitCount || 0) + '" class="control-input"></label>' +
-            '<p class="text-[12px] leading-5 text-[#86909C]">队伍规模 = 1 名队长 + 招募人数；你将以队长身份自动加入。</p>' +
+            '<p class="text-[12px] leading-5 text-[#86909C]">建队后你将成为本场队长，同场待审核或追问中的申请将自动作废。人数限制为演示设定。</p>' +
             '<div id="team-editor-error" class="hidden rounded-lg border border-[#FFD2C8] bg-[#FFECE8] px-3 py-2.5 text-[12px] leading-5 text-[#CB2634]" role="alert"></div>' +
             '<button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>' +
           '</form>',
@@ -3056,9 +3188,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     async function saveTeamEditor(existing, values) {
-      if (db.currentRole !== 'captain' || !window.currentUser) {
+      if (!window.currentUser) {
         closeModal();
-        showToast('只有队长可以发布队伍', 'error');
+        showToast('请先登录', 'error');
         return;
       }
       if (existing && !existing.isMine) {
@@ -3093,14 +3225,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
               need_text: payload.need_text,
               looking_for: payload.looking_for,
               recruit_count: payload.recruit_count,
-              competition_id: payload.competition_id
+              competition_id: existing.competitionId
             })
             .eq('id', existing.id)
             .eq('captain_id', window.currentUser.id);
           if (error) throw error;
         } else {
-          const { error } = await localClient.from('teams').insert([payload]);
-          if (error) throw error;
+          await localClient.createTeam(payload);
         }
         closeModal();
         state.tab = 'teams';
@@ -3122,12 +3253,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function accountCardHtml() {
-      const roleLabel = db.currentRole === 'member' ? '队员' : '队长';
+      const roleLabel = '个人账号';
       return '<section class="tu-card p-4">' +
         '<div class="flex items-center gap-3">' +
           '<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E8F3FF] text-[17px] font-semibold text-[#1677FF]">' + esc(initials(db.profile.name)) + '</span>' +
           '<div class="min-w-0 flex-1">' +
-            '<div class="flex items-center gap-2"><p class="text-[16px] font-semibold leading-6 text-[#1D2129]">' + esc(db.profile.name) + '</p><span class="chip ' + (db.currentRole === 'captain' ? 'chip-brand' : 'chip-normal') + '">' + roleLabel + '</span></div>' +
             '<p class="mt-0.5 clamp-1 text-[12px] text-[#86909C]">' + esc(db.profile.school) + ' · ' + esc(db.profile.major || '专业未填写') + '</p>' +
           '</div>' +
           '<span class="chip chip-fast shrink-0">本机</span>' +
@@ -3136,7 +3266,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '<div class="rounded-xl border border-[#F2F3F5] bg-[#FAFBFC] px-3 py-2.5"><p class="text-[12px] text-[#86909C]">学号</p><p class="mt-0.5 clamp-1 text-[14px] font-medium text-[#1D2129]">' + esc(db.profile.studentId) + '</p></div>' +
           '<div class="rounded-xl border border-[#F2F3F5] bg-[#FAFBFC] px-3 py-2.5"><p class="text-[12px] text-[#86909C]">手机号</p><p class="mt-0.5 clamp-1 text-[14px] font-medium text-[#1D2129]">' + esc(db.profile.phone || '未填写') + '</p></div>' +
         '</div>' +
-        '<p class="mt-3 text-[12px] leading-5 text-[#86909C]">' + (db.currentRole === 'member' ? '你可以浏览比赛和队伍、投递优势卡，并跟踪审核状态。' : '你可以发布招募队伍，并只处理投递给这些队伍的申请。') + '</p>' +
       '</section>';
     }
 
@@ -3281,44 +3410,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function validateCardDraft(draft) {
       const missing = [];
-
-      const introLength = String(draft && draft.selfIntro ? draft.selfIntro : '').trim().length;
-      if (introLength === 0) {
-        missing.push('自我介绍');
-      } else if (introLength < 20) {
-        missing.push('自我介绍（还差 ' + (20 - introLength) + ' 字）');
-      } else if (introLength > 100) {
-        missing.push('自我介绍（不能超过 100 字）');
-      }
-
+      const task = String(draft.selfIntro || '').trim();
+      if (!task) missing.push('能负责的任务');
+      else if (task.length > 100) missing.push('任务说明不能超过 100 字');
       const hours = effectiveHoursFromDraft(draft);
-      if (hours == null || !Number.isFinite(hours)) {
-        missing.push('每周可投入时间');
-      } else if (hours < 1 || hours > 60) {
-        missing.push('自定义投入时间需在 1–60 小时之间');
-      }
-
-      const unknownLength = String(draft && draft.unknown ? draft.unknown : '').trim().length;
-      if (unknownLength === 0) {
-        missing.push('遇到不会的怎么办');
-      } else if (unknownLength < 20) {
-        missing.push('遇到不会的怎么办（还差 ' + (20 - unknownLength) + ' 字）');
-      } else if (unknownLength > 120) {
-        missing.push('遇到不会的怎么办（不能超过 120 字）');
-      }
-
-      const selectedNegatives = draft && Array.isArray(draft.negatives) ? draft.negatives : [];
-      const customNegative = String(draft && draft.custom ? draft.custom : '').trim();
-      if (selectedNegatives.length === 0 && !customNegative) {
-        missing.push('“我不能做什么”至少选 1 项或自定义 1 条');
-      }
-
-      const selectedSkills = draft && Array.isArray(draft.skills) ? draft.skills : [];
-      const customSkill = String(draft && draft.customSkill ? draft.customSkill : '').trim();
-      if (draft && draft.wantsToLearn === true && selectedSkills.length === 0 && !customSkill) {
-        missing.push('勾选“我只想学，愿意打杂”时，至少选择 1 个技能标签');
-      }
-
+      if (hours == null || !Number.isFinite(hours)) missing.push('每周可投入时间');
+      else if (hours < 1 || hours > 60) missing.push('投入时间需在 1–60 小时之间');
       return { missing: missing, valid: missing.length === 0, hours: hours };
     }
 
@@ -3346,16 +3443,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
       if (introCounter) {
         const length = String(state.cardDraft.selfIntro || '').trim().length;
         introCounter.textContent = length + ' / 100 字';
-        introCounter.className = length > 0 && length < 20 ? 'text-[#FF7D00]' : 'text-[#86909C]';
+        introCounter.className = 'text-[#86909C]';
       }
       const customSkillCount = $('#custom-skill-count');
       if (customSkillCount) {
         customSkillCount.textContent = String(state.cardDraft.customSkill || '').trim().length + ' / 20 字';
-      }
-      const learnHint = $('#learn-skill-hint');
-      if (learnHint) {
-        const hasSkill = (state.cardDraft.skills || []).length > 0 || String(state.cardDraft.customSkill || '').trim();
-        learnHint.classList.toggle('hidden', !state.cardDraft.wantsToLearn || !!hasSkill);
       }
       const customCount = $('#custom-negative-count');
       if (customCount) {
@@ -3380,8 +3472,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }).join('');
       const unknownLength = String(draft.unknown || '').trim().length;
       const introLength = String(draft.selfIntro || '').trim().length;
-      const hasSkill = (draft.skills || []).length > 0 || String(draft.customSkill || '').trim();
-      const wantsLearnHint = draft.wantsToLearn && !hasSkill;
 
       return '<section class="tu-card overflow-hidden">' +
         '<div class="border-b border-[#F2F3F5] px-4 py-3.5">' +
@@ -3396,8 +3486,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
               '<div class="flex items-start gap-2.5">' +
                 '<span class="mt-0.5 text-[12px] font-semibold text-[#1677FF]">01</span>' +
                 '<div class="min-w-0 flex-1">' +
-                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">自我介绍</h3><span id="intro-count" class="text-[12px] ' + (introLength > 0 && introLength < 20 ? 'text-[#FF7D00]' : 'text-[#86909C]') + '">' + introLength + ' / 100 字</span></div>' +
-                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]"><span class="font-medium text-[#FF7D00]">必填</span> · 20–100 字，说明背景、做过什么、想加入什么方向。</p>' +
+                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">能负责的任务</h3><span id="intro-count" class="text-[12px] ' + (introLength > 100 ? 'text-[#FF7D00]' : 'text-[#86909C]') + '">' + introLength + ' / 100 字</span></div>' +
+                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]"><span class="font-medium text-[#FF7D00]">必填</span> · 用一句话说明你能承担的具体工作。</p>' +
                 '</div>' +
               '</div>' +
               '<textarea data-card-field="self-intro" maxlength="100" rows="3" placeholder="例如：计算机学院大三，做过两个前端项目，想找一支能一起打磨产品的队伍。" class="control-input mt-3">' + esc(draft.selfIntro) + '</textarea>' +
@@ -3440,8 +3530,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
               '<div class="flex items-start gap-2.5">' +
                 '<span class="mt-0.5 text-[12px] font-semibold text-[#1677FF]">04</span>' +
                 '<div class="min-w-0 flex-1">' +
-                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">遇到不会的怎么办</h3><span id="unknown-count" class="text-[12px] ' + (unknownLength > 0 && unknownLength < 20 ? 'text-[#FF7D00]' : 'text-[#86909C]') + '">' + unknownLength + ' / 120 字</span></div>' +
-                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]">必填，写清求助方式与推进方式，20–120 字。</p>' +
+                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">协作习惯</h3><span id="unknown-count" class="text-[12px] ' + (unknownLength > 120 ? 'text-[#FF7D00]' : 'text-[#86909C]') + '">' + unknownLength + ' / 120 字</span></div>' +
+                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]">选填，可以写遇到卡点时怎么和队友配合。</p>' +
                 '</div>' +
               '</div>' +
               '<textarea data-card-field="unknown" maxlength="120" rows="4" placeholder="例如：先查官方文档和往届方案；两小时没进展就在群里同步卡点，约队友一起判断，不拖到最后。" class="control-input mt-3">' + esc(draft.unknown) + '</textarea>' +
@@ -3466,7 +3556,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
               '</label>' +
               '<label class="mt-3 flex items-start gap-2.5 rounded-xl border border-[#FFE4BA] bg-[#FFF7E8] p-3">' +
                 '<input data-card-field="wants-to-learn" type="checkbox" ' + (draft.wantsToLearn ? 'checked' : '') + ' class="mt-1 h-4 w-4 shrink-0 accent-[#1677FF]">' +
-                '<span class="min-w-0"><span class="block text-[14px] font-medium text-[#1D2129]">我只想学，愿意打杂</span><span class="mt-0.5 block text-[12px] leading-5 text-[#86909C]">勾选后必须至少选择 1 个技能标签。</span><span id="learn-skill-hint" class="' + (wantsLearnHint ? '' : 'hidden ') + 'mt-1 block text-[12px] leading-5 text-[#B25E00]">还差一个技能标签，勾选上方任意一项即可。</span></span>' +
+                '<span class="min-w-0"><span class="block text-[14px] font-medium text-[#1D2129]">愿意学习新任务</span><span class="mt-0.5 block text-[12px] leading-5 text-[#86909C]">也可以用技能标签标出你想尝试的方向。</span></span>' +
               '</label>' +
             '</section>' +
 
@@ -3474,13 +3564,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
               '<div class="flex items-start gap-2.5">' +
                 '<span class="mt-0.5 text-[12px] font-semibold text-[#1677FF]">06</span>' +
                 '<div class="min-w-0 flex-1">' +
-                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">我不能做什么</h3><span class="text-[12px] font-medium text-[#FF7D00]">必填</span></div>' +
-                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]">至少选 1 项，或自定义 1 条。边界写清楚，合作更省时间。</p>' +
+                  '<div class="flex items-center justify-between gap-3"><h3 class="text-[14px] font-semibold text-[#1D2129]">协作偏好与时间安排</h3><span class="text-[12px] font-medium text-[#FF7D00]">选填</span></div>' +
+                  '<p class="mt-1 text-[12px] leading-5 text-[#86909C]">选填，可以补充你的时间安排或协作偏好。</p>' +
                 '</div>' +
               '</div>' +
               '<div class="mt-3 rounded-xl border border-[#BEDAFF] bg-[#E8F3FF] p-3.5">' +
                 '<label class="block">' +
-                  '<span class="mb-1 flex items-center justify-between text-[12px] font-medium text-[#1677FF]"><span>自定义我不能做什么</span><span id="custom-negative-count" class="text-[12px] text-[#1677FF]">' + String(draft.custom || '').trim().length + ' / 20 字</span></span>' +
+                  '<span class="mb-1 flex items-center justify-between text-[12px] font-medium text-[#1677FF]"><span>自定义协作偏好与时间安排</span><span id="custom-negative-count" class="text-[12px] text-[#1677FF]">' + String(draft.custom || '').trim().length + ' / 20 字</span></span>' +
                   '<input data-card-field="custom-negative" type="text" value="' + esc(draft.custom) + '" maxlength="20" autocomplete="off" placeholder="例如：无法参加线下会议" class="control-input">' +
                 '</label>' +
               '</div>' +
@@ -3511,7 +3601,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         '<h2 class="mt-3 text-[18px] font-semibold leading-7 text-[#1D2129]">先写一张优势卡</h2>' +
         '<p class="mt-1.5 text-[14px] leading-6 text-[#4E5969]">不用准备完整作品集。写清每周投入、遇到问题怎么处理、哪些事做不了，就已经能帮队长判断。</p>' +
         '<div class="mt-4 space-y-3 border-t border-[#F2F3F5] pt-4">' +
-          '<div class="flex items-start gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F3F5] text-[12px] font-semibold text-[#4E5969]">1</span><div><p class="text-[14px] font-medium text-[#1D2129]">自我介绍必填，作品链接选填</p><p class="mt-0.5 text-[12px] leading-5 text-[#86909C]">用 20–100 字说明背景与方向，有作品再补链接。</p></div></div>' +
+          '<div class="flex items-start gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F3F5] text-[12px] font-semibold text-[#4E5969]">1</span><div><p class="text-[14px] font-medium text-[#1D2129]">能负责的任务必填，作品链接选填</p><p class="mt-0.5 text-[12px] leading-5 text-[#86909C]">写一句能负责的任务，有作品再补链接。</p></div></div>' +
           '<div class="flex items-start gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F3F5] text-[12px] font-semibold text-[#4E5969]">2</span><div><p class="text-[14px] font-medium text-[#1D2129]">明确投入、技能与边界</p><p class="mt-0.5 text-[12px] leading-5 text-[#86909C]">每周小时数、技能标签和不能做什么，减少无效沟通。</p></div></div>' +
           '<div class="flex items-start gap-3"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F3F5] text-[12px] font-semibold text-[#4E5969]">3</span><div><p class="text-[14px] font-medium text-[#1D2129]">投递时自动生成快照</p><p class="mt-0.5 text-[12px] leading-5 text-[#86909C]">之后修改资料，不会改变已投递记录。</p></div></div>' +
         '</div>' +
@@ -3521,53 +3611,50 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function cardPreviewHtml(card) {
-      const normalized = normalizeCard(card) || { selfIntro: '', deliverableLinks: [], hours: 0, unknown: '', negatives: [], skills: [], wantsToLearn: false, phone: '', savedAt: Date.now() };
-      const links = normalized.deliverableLinks;
-      const negatives = normalized.negatives;
-      return '<section class="tu-card overflow-hidden">' +
-        '<div class="flex items-center justify-between gap-3 border-b border-[#F2F3F5] px-4 py-3.5">' +
-          '<div class="flex items-center gap-2"><h2 class="text-[16px] font-semibold text-[#1D2129]">我的优势卡</h2><span class="chip chip-fast">已保存</span></div>' +
-          '<span class="text-[12px] text-[#86909C]">' + esc(relativeTime(normalized.savedAt || Date.now())) + '更新</span>' +
-        '</div>' +
-        '<div class="space-y-4 p-4">' +
-          (normalized.selfIntro
-            ? '<div><p class="text-[12px] font-medium text-[#86909C]">自我介绍</p><p class="mt-1.5 whitespace-pre-wrap rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5 text-[14px] leading-6 text-[#4E5969]">' + esc(normalized.selfIntro) + '</p></div>'
-            : '<div class="rounded-xl border border-dashed border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5 text-[12px] text-[#86909C]">还没有填写自我介绍，点击下方编辑即可补充。</div>') +
-          (links.length
-            ? '<div>' +
-                '<div class="flex items-center justify-between"><p class="text-[12px] font-medium text-[#86909C]">交付物链接</p><span class="text-[12px] text-[#86909C]">' + links.length + ' 条</span></div>' +
-                '<div class="mt-2 space-y-2">' + links.map(function (link, index) {
-                  return '<a href="' + esc(safeUrl(link)) + '" target="_blank" rel="noopener noreferrer" class="flex min-h-[48px] items-center gap-2.5 rounded-xl border border-[#E5E6EB] bg-white px-3 py-2.5 active:bg-[#FAFBFC]">' +
-                    '<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#E8F3FF] text-[#1677FF]">' + icon('doc', 'h-3.5 w-3.5') + '</span>' +
-                    '<span class="min-w-0 flex-1"><span class="block clamp-1 text-[14px] font-medium text-[#1D2129]">交付物链接 ' + (index + 1) + '</span><span class="mt-0.5 block clamp-1 text-[12px] text-[#86909C]">' + esc(displayUrl(link)) + '</span></span>' +
-                    icon('external', 'h-3.5 w-3.5 shrink-0 text-[#C9CDD4]') +
-                  '</a>';
-                }).join('') + '</div>' +
-              '</div>'
-            : '<div class="rounded-xl border border-dashed border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5 text-[12px] text-[#86909C]">还没有添加交付物链接，有作品时可以补充。</div>') +
-          ((normalized.skills.length || normalized.wantsToLearn)
-            ? '<div><p class="text-[12px] font-medium text-[#86909C]">技能标签</p><div class="mt-1.5 flex flex-wrap gap-1.5">' +
-                (normalized.wantsToLearn ? '<span class="rounded-md border border-[#FFCF8B] bg-[#FFF7E8] px-2 py-1 text-[12px] leading-none text-[#FF7D00]">想学 · 愿意打杂</span>' : '') +
-                normalized.skills.map(function (skill) { return '<span class="rounded-md border border-[#BEDAFF] bg-[#E8F3FF] px-2 py-1 text-[12px] leading-none text-[#1677FF]">' + esc(skill) + '</span>'; }).join('') +
-              '</div></div>'
-            : '') +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5"><p class="text-[12px] text-[#86909C]">每周可投入</p><p class="mt-0.5 text-[16px] font-semibold text-[#1D2129]">' + Number(normalized.hours || 0) + ' 小时</p></div>' +
-            '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5"><p class="text-[12px] text-[#86909C]">我不能做什么</p><p class="mt-0.5 text-[12px] font-medium text-[#1D2129]">' + negatives.length + ' 项边界</p></div>' +
-          '</div>' +
-          '<div>' +
-            '<p class="text-[12px] font-medium text-[#86909C]">遇到不会的怎么办</p>' +
-            '<p class="mt-1.5 whitespace-pre-wrap rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3 py-2.5 text-[12px] leading-6 text-[#4E5969]">' + esc(normalized.unknown || '未填写') + '</p>' +
-          '</div>' +
-          '<div>' +
-            '<p class="text-[12px] font-medium text-[#86909C]">我不能做什么</p>' +
-            '<div class="mt-1.5 flex flex-wrap gap-1.5">' + (negatives.length
-              ? negatives.map(function (tag) { return '<span class="rounded-md border border-[#E5E6EB] bg-[#FAFBFC] px-2 py-1 text-[12px] leading-none text-[#4E5969]">' + esc(tag) + '</span>'; }).join('')
-              : '<span class="text-[12px] text-[#86909C]">未填写</span>') + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="border-t border-[#F2F3F5] p-3"><button type="button" data-action="edit-card" class="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E5E6EB] bg-white text-[14px] font-medium text-[#1677FF]">编辑优势卡</button></div>' +
+      return '<section class="tu-card p-4">' +
+        renderSnapshot(card, '我的优势卡') +
+        '<button type="button" data-action="edit-card" class="mt-3 min-h-[44px] w-full rounded-xl border border-[#E5E6EB] bg-white text-[14px] font-medium text-[#1677FF]">编辑优势卡</button>' +
       '</section>';
+    }
+
+    function competitionArchiveHtml() {
+      const userId = currentApplicantId();
+      const records = db.teams.concat(db.dissolvedTeams)
+        .filter(team => team.captainId === userId)
+        .map(team => ({
+          name: team.name,
+          competitionId: team.competitionId,
+          role: '队长',
+          status: team.raw.dissolved_at ? '已解散' : '已建队',
+          active: !team.raw.dissolved_at,
+          date: team.createdAt
+        }));
+      db.applications.filter(app => isMyApplication(app) && (app.status === 'approved' || app.removedAt))
+        .forEach(app => records.push({
+          name: app.teamName,
+          competitionId: app.competitionId,
+          role: '队员',
+          status: app.status === 'approved' ? '已入队' : '已离队',
+          active: app.status === 'approved',
+          date: app.respondedAt || app.appliedAt
+        }));
+      records.sort((a, b) => b.date - a.date);
+
+      return '<section class="tu-card mt-4 p-4" aria-labelledby="competition-archive-title">' +
+        '<h2 id="competition-archive-title" class="text-[16px] font-semibold">参赛档案</h2>' +
+        '<p class="mt-1 text-[13px] leading-5 text-[#4E5969]">自动整理在 TeamUp 的建队和入队记录。</p>' +
+        (records.length ? '<ul class="mt-3 space-y-2">' + records.map(function (record) {
+          const competition = getCompetition(record.competitionId);
+          const name = competition ? competition.name : '比赛信息不可用';
+          const details = '<span class="min-w-0"><span class="block text-[14px] font-semibold">' + esc(name) + '</span>' +
+            '<span class="mt-1 block text-[13px] text-[#4E5969]">' + esc(record.name) + ' · ' + record.role + '</span></span>' +
+            '<span class="chip shrink-0 ' + (record.active ? 'chip-brand' : 'chip-normal') + '">' + record.status + '</span>';
+          const layout = ' class="flex min-h-[44px] w-full items-start justify-between gap-2 rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] p-3 text-left"';
+          return '<li>' + (competition
+            ? '<button type="button" data-action="open-competition" data-id="' + esc(competition.id) + '"' + layout + '>' + details + '</button>'
+            : '<div' + layout + '>' + details + '</div>') + '</li>';
+        }).join('') + '</ul>' : '<p class="mt-3 rounded-xl bg-[#F7F8FA] p-3 text-[13px] text-[#4E5969]">创建队伍或申请被接收后，记录会出现在这里。</p>') +
+        '</section>';
     }
 
     function renderProfileTab(main) {
@@ -3584,6 +3671,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       main.innerHTML = pageHeading('我的', '管理本机演示身份与投递资料', '<span class="mt-1 shrink-0 rounded-full border border-[#E5E6EB] bg-white px-2.5 py-1 text-[12px] text-[#4E5969]">本机演示</span>') +
         accountCardHtml() +
         '<div class="mt-3">' + content + '</div>' +
+        (state.editingCard ? '' : competitionArchiveHtml()) +
         '<div class="mt-8 pb-2">' +
           '<button type="button" data-action="logout" class="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#E5E6EB] bg-white text-[14px] font-medium text-[#4E5969]">退出登录</button>' +
           '<p class="mt-2 text-center text-[12px] leading-5 text-[#86909C]">退出后需重新输入学号登录，本机演示数据不会删除。</p>' +
@@ -3683,6 +3771,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
         showToast('队伍不存在，请返回重试', 'error');
         return;
       }
+      if (captainsCompetition(team.competitionId)) {
+        showToast('你已是本场比赛的队长，不能投递其他队伍', 'error');
+        return;
+      }
       if (team.isMine) {
         showToast('不能向自己发布的队伍投递', 'error');
         return;
@@ -3703,7 +3795,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return;
       }
       const existing = db.applications.find(function (app) {
-        return app.teamId === team.id && isMyApplication(app);
+        return app.teamId === team.id && !['voided', 'withdrawn'].includes(app.status) && isMyApplication(app);
       });
       if (existing) {
         showToast('你已经投递过这支队伍', 'info');
@@ -3712,23 +3804,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       const card = normalizeCard(db.profile.card);
       const competition = getCompetition(team.competitionId);
-      const cardEvidence = card.deliverableLinks.length
-        ? card.deliverableLinks.length + ' 个交付物链接'
-        : (card.selfIntro ? '已填写自我介绍' : '含投入与边界说明');
       openConfirmModal({
         title: '确认投递',
         description: '确认向这支队伍投递你的优势卡？',
         body: '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] p-3.5">' +
             '<div class="flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-[12px] text-[#86909C]">投递给</p><p class="mt-0.5 text-[15px] font-semibold text-[#1D2129]">' + esc(team.name) + '</p></div><span class="chip chip-pending">' + esc(competition ? competition.short : '比赛') + '</span></div>' +
-            '<div class="mt-3 grid grid-cols-2 gap-2 border-t border-[#E5E6EB] pt-3 text-[12px]"><span class="text-[#4E5969]">每周 ' + Number(card.hours) + ' 小时</span><span class="text-right text-[#4E5969]">' + esc(cardEvidence) + '</span></div>' +
           '</div>' +
-          '<p class="mt-3 text-[12px] leading-5 text-[#86909C]">确认后生成一条“待审核”申请，队长会看到当前优势卡快照和你的手机号 ' + esc(db.profile.phone || '') + '。</p>',
+          renderSnapshot(card, '队长看到的优势卡') +
+          '<p class="mt-3 text-[12px] leading-5 text-[#4E5969]">这次投递会保存当前版本，之后编辑不会更新已发出的申请。联系方式在入队后用于联系。</p>',
         confirmText: '确认投递',
         onConfirm: function () { return createApplication(team); }
       });
     }
 
     async function createApplication(team) {
+      if (captainsCompetition(team.competitionId)) {
+        showToast('你已是本场比赛的队长，不能投递其他队伍', 'error');
+        return;
+      }
+      if (db.applications.some(app => app.competitionId === team.competitionId && app.status === 'approved' && isMyApplication(app))) {
+        showToast('你已加入本场比赛的队伍', 'error');
+        return;
+      }
+      if (isTeamFull(team) || db.applications.some(app => app.teamId === team.id && !['voided', 'withdrawn'].includes(app.status) && isMyApplication(app))) return;
       if (!db.profile.card) {
         closeModal();
         showToast('还没有优势卡', 'error');
@@ -3800,7 +3898,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const { error } = await localClient
         .from('applications')
         .update(payload)
-        .eq('id', application.id);
+        .eq('id', application.id)
+        .eq('status', application.status);
       if (error) throw error;
     }
 
@@ -3822,6 +3921,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const otherApproved = db.applications.find(function (app) {
         return app.id !== application.id && app.competitionId === application.competitionId && app.status === 'approved' && app.applicantId === application.applicantId;
       });
+      if (captainsCompetition(application.competitionId, application.applicantId)) {
+        showToast('该申请人已是本场比赛的队长', 'error');
+        return;
+      }
       if (otherApproved) {
         showToast('该申请人已加入本比赛的其他队伍', 'error');
         return;
@@ -3830,14 +3933,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
         showToast('队伍已满员，无法再接收成员', 'error');
         return;
       }
-      const applicantPhone = (normalizeCard(application.cardSnapshot) || {}).phone || application.applicantPhone || '未填写';
       openConfirmModal({
         title: '同意接收',
         description: '确定接收该成员吗？',
         body: '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] p-3.5">' +
             '<p class="text-[14px] font-semibold text-[#1D2129]">' + esc(application.applicantName) + '</p>' +
             '<p class="mt-0.5 text-[12px] text-[#4E5969]">投递给 ' + esc(team.name) + '</p>' +
-            '<div class="mt-3 rounded-lg border border-[#BEDAFF] bg-[#E8F3FF] px-3 py-2.5"><p class="text-[12px] text-[#1677FF]">联系方式</p><p class="mt-0.5 text-[15px] font-semibold tracking-wide text-[#1D2129]">' + esc(applicantPhone) + '</p></div>' +
             '<div class="mt-3 flex items-center gap-2 border-t border-[#E5E6EB] pt-3 text-[12px] text-[#86909C]"><span>同意后队伍人数 +1</span><span class="text-[#E5E6EB]">·</span><span>还缺人数 -1</span></div>' +
           '</div>',
         confirmText: '确定接收',
@@ -3859,6 +3960,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const otherApproved = db.applications.find(function (app) {
         return app.id !== application.id && app.competitionId === application.competitionId && app.status === 'approved' && app.applicantId === application.applicantId;
       });
+      if (captainsCompetition(application.competitionId, application.applicantId)) {
+        showToast('该申请人已是本场比赛的队长', 'error');
+        return;
+      }
       if (otherApproved) {
         closeModal();
         showToast('该申请人已加入本比赛的其他队伍', 'error');
@@ -4046,8 +4151,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return;
       }
       const allowed = application.status === 'pending' && (
-        (db.currentRole === 'member' && isMyApplication(application)) ||
-        (db.currentRole === 'captain' && isOwnedTeamId(application.teamId))
+        isMyApplication(application) ||
+        isOwnedTeamId(application.teamId)
       );
       if (!allowed) {
         showToast('当前无法催办这条投递', 'info');
@@ -4058,7 +4163,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const now = Date.now();
         await updateLocalApplication(application, {}, {
           lastNudgeAt: now,
-          lastNudgeBy: db.currentRole
+          lastNudgeBy: isMyApplication(application) ? 'member' : 'captain'
         });
         const rendered = await render();
         if (rendered) showToast('已发送催办提醒（演示功能）');
@@ -4120,7 +4225,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function openTeamMembersModal(teamId) {
       const team = getTeam(teamId);
-      if (!team || !team.isMine || db.currentRole !== 'captain') {
+      if (!team || !team.isMine) {
         showToast('只能查看自己队伍的成员', 'error');
         return;
       }
@@ -4160,7 +4265,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function prepareKickMemberModal(applicationId, teamId) {
       const application = getApplication(applicationId);
       const team = getTeam(teamId || (application ? application.teamId : ''));
-      if (!application || !team || !team.isMine || db.currentRole !== 'captain' || application.teamId !== team.id || application.status !== 'approved') {
+      if (!application || !team || !team.isMine || application.teamId !== team.id || application.status !== 'approved') {
         showToast('无法移出该成员', 'error');
         return;
       }
@@ -4179,7 +4284,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     async function kickMember(application, team) {
-      if (!team.isMine || application.status !== 'approved' || application.teamId !== team.id || db.currentRole !== 'captain') {
+      if (!team.isMine || application.status !== 'approved' || application.teamId !== team.id) {
         closeModal();
         showToast('无法移出该成员', 'error');
         return;
