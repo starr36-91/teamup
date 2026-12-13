@@ -12,10 +12,10 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
   const server = http.createServer((req, res) => {
-    const files = { '/': 'index.html', '/src/offline-store.js': 'src/offline-store.js' };
+    const files = { '/': 'index.html', '/src/offline-store.js': 'src/offline-store.js', '/assets/teamup-trophy.png': 'assets/teamup-trophy.png' };
     const name = files[req.url];
     if (!name) { res.writeHead(404).end(); return; }
-    res.setHeader('Content-Type', name.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8');
+    res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : name.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8');
     fs.createReadStream(path.join(root, name)).pipe(res);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -63,6 +63,7 @@ async function main() {
       await handleAuthSubmit({ preventDefault() {}, currentTarget: document.querySelector('#auth-form') });
     })()`);
     assert.equal(await evaluate("document.querySelectorAll('input[name=auth-role]').length"), 0);
+    assert.equal(await evaluate("fetch('/assets/teamup-trophy.png').then(response => response.ok)"), true);
     assert.equal(await evaluate("document.querySelectorAll('[data-action=open-category]').length"), 4);
     for (const category of ['综合类', '计算机类', '电子信息类', '经管类']) {
       await evaluate(`Array.from(document.querySelectorAll('[data-action=open-category]')).find(button => button.dataset.id === ${JSON.stringify(category)}).click()`);

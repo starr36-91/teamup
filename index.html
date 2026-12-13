@@ -513,16 +513,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
       padding: 26px 22px;
       border-radius: 22px;
       color: white;
-      background: radial-gradient(ellipse at 95% 5%, #0b95ad, transparent 53%), linear-gradient(135deg, #142654, #244bc4);
+      background: linear-gradient(135deg, #0b182a, #103052);
       box-shadow: 0 12px 26px rgba(33, 68, 154, .20);
     }
     .discovery-hero::after {
       content: '';
       position: absolute;
-      inset: 0;
+      inset: 0 0 0 auto;
+      width: 48%;
       pointer-events: none;
-      background: repeating-radial-gradient(circle at 100% 0, transparent 0 22px, rgba(255,255,255,.12) 23px 24px);
-      mask-image: linear-gradient(115deg, transparent 45%, black);
+      background: url('assets/teamup-trophy.png') 98% center / auto 112% no-repeat;
+      mask-image: linear-gradient(to right, transparent, black 34%);
+    }
+    .discovery-hero-copy { max-width: 65%; }
+    @media (max-width: 380px) {
+      .discovery-hero { padding-inline: 16px; }
+      .discovery-hero-copy { max-width: 72%; }
+      .discovery-hero::after { width: 39%; background-position: 89% center; opacity: .78; }
     }
     .discovery-category {
       display: flex;
@@ -600,6 +607,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
     .team-filter-control:has(input:checked) { background: #eaf2ff; border-color: #9fbcf4; }
     .team-filter-control input { accent-color: #245bc9; }
     .team-filter-control select { min-height: 42px; max-width: 10ch; padding-right: 4px; background: transparent; color: #2457a6; }
+    .application-card { border-inline-start: 4px solid #e1e8f1; }
+    .application-card--action { border-inline-start-color: #2864d8; background: #f7faff; }
+    .application-card button:focus-visible { outline: 2px solid #245bc9; outline-offset: -2px; }
   </style>
 </head>
 <body class="bg-surface font-sans">
@@ -957,6 +967,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
     let lastFocusedElement = null;
 
     const state = {
+      dynamicView: 'sent',
+      dynamicCompetitionId: null,
       tab: 'competitions',
       competitionCategory: null,
       vacancyOnly: false,
@@ -1614,7 +1626,22 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return;
       }
       if (action === 'go-dynamic') {
-        switchTab('dynamic');
+        switchTab('dynamic', id || null, actionElement.dataset.view);
+        return;
+      }
+      if (action === 'dynamic-view' || action === 'dynamic-all') {
+        if (action === 'dynamic-view') state.dynamicView = id;
+        else state.dynamicCompetitionId = null;
+        state.expandedAppId = null;
+        render();
+        return;
+      }
+      if (action === 'find-competition-teams') {
+        const listHeading = document.getElementById('competition-teams-heading');
+        if (listHeading) {
+          listHeading.focus({ preventScroll: true });
+          listHeading.scrollIntoView({ block: 'start' });
+        }
         return;
       }
       if (action === 'go-profile') {
@@ -1847,9 +1874,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, competitionId = null, dynamicView = 'sent') {
       if (TAB_IDS.indexOf(tab) === -1) return;
       state.tab = tab;
+      if (tab === 'dynamic') {
+        state.dynamicCompetitionId = competitionId;
+        state.dynamicView = dynamicView;
+      }
       if (tab === 'competitions') state.competitionCategory = null;
       state.competitionId = null;
       state.teamId = null;
@@ -2423,7 +2454,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           return teamsForCompetition(competition.id).some(function (team) { return !isTeamFull(team); });
         }).slice(0, 2);
         main.innerHTML = '<section class="discovery-hero">' +
-          '<div class="relative z-[1]">' +
+          '<div class="discovery-hero-copy relative z-[1]">' +
           '<p class="text-[13px] font-medium text-white/90">校园竞赛</p>' +
           '<h1 class="mt-2 text-[27px] font-semibold leading-tight">找比赛，找队友</h1>' +
           '<p class="hero-motto">' + esc(heroMotto) + '</p>' +
@@ -2481,7 +2512,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           '<p class="px-5 pb-4 text-[13px]">演示队伍规模 ' + competition.minSize + '–' + competition.maxSize + ' 人</p>' +
         '</details>' +
         '<div class="mb-2.5 flex items-end justify-between">' +
-          '<h2 class="text-[15px] font-semibold text-[#1D2129]">队伍列表</h2>' +
+          '<h2 id="competition-teams-heading" tabindex="-1" class="scroll-mt-24 text-[15px] font-semibold text-[#1D2129]">队伍列表</h2>' +
           '<span class="text-[12px] text-[#86909C]">按队伍查看详情</span>' +
         '</div>' +
         competitionRecruitmentHtml(competition, teams);
@@ -2494,16 +2525,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const awaiting = applications.filter(app => ['pending', 'asking'].includes(app.status)).length;
       const actionClass = ' class="event-action"';
       let status = '尚未加入队伍';
-      let actions = '<button type="button" data-action="create-team"' + actionClass + '>创建队伍</button>';
+      const createAction = '<button type="button" data-action="create-team"' + actionClass + '>创建队伍</button>';
+      let actions = '<button type="button" data-action="find-competition-teams"' + actionClass + '>找队伍</button>' + createAction;
       if (myTeam || joined) {
         status = myTeam ? '本场队长 · ' + myTeam.name : '本场队员 · ' + joined.teamName;
         actions = '<button type="button" data-action="open-team" data-id="' + esc(myTeam ? myTeam.id : joined.teamId) + '"' + actionClass + '>' +
           (myTeam ? '管理我的队伍' : '查看我的队伍') + '</button>';
       } else if (awaiting) {
         status = awaiting + ' 条申请等待处理';
-        actions += '<button type="button" data-action="go-dynamic"' + actionClass + '>查看投递</button>';
+        actions = '<button type="button" data-action="go-dynamic" data-id="' + esc(competition.id) + '"' + actionClass + '>查看投递</button>' + createAction;
       } else if (applications.length) {
-        actions += '<button type="button" data-action="go-dynamic"' + actionClass + '>查看投递历史</button>';
+        actions += '<button type="button" data-action="go-dynamic" data-id="' + esc(competition.id) + '"' + actionClass + '>查看投递历史</button>';
       }
       return '<section class="event-participation tu-card mb-4 p-4"><h2 class="text-[14px] font-semibold">我的参赛状态</h2>' +
         '<p class="mt-1 text-[13px] text-[#4E5969]">' + esc(status) + '</p>' +
@@ -2588,7 +2620,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             '<button type="button" data-action="edit-team" data-id="' + esc(team.id) + '" class="flex min-h-[48px] items-center justify-center rounded-xl border border-[#1677FF] bg-white text-[14px] font-medium text-[#1677FF]">编辑队伍</button>' +
             '<button type="button" data-action="view-team-members" data-id="' + esc(team.id) + '" class="flex min-h-[48px] items-center justify-center rounded-xl border border-[#E5E6EB] bg-white text-[14px] font-medium text-[#4E5969]">成员列表</button>' +
           '</div>' +
-          '<button type="button" data-action="go-dynamic" class="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1677FF] text-[14px] font-medium text-white">处理投递' + (pendingForTeam ? ' · ' + pendingForTeam : '') + '</button>';
+          '<button type="button" data-action="go-dynamic" data-view="received" data-id="' + esc(competition.id) + '" class="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1677FF] text-[14px] font-medium text-white">处理投递' + (pendingForTeam ? ' · ' + pendingForTeam : '') + '</button>';
       } else {
         actionArea = '<div class="rounded-xl border border-[#E5E6EB] bg-[#FAFBFC] px-3.5 py-3 text-[12px] leading-5 text-[#4E5969]">你已是本场比赛的队长，不能投递其他队伍。</div>' +
           (ownedTeams().length
@@ -2658,16 +2690,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function renderDynamicTab(main) {
-      renderMemberDynamic(main);
-      if (!ownedTeams().length) return;
-      const received = document.createElement('section');
-      received.className = 'mt-6';
-      renderCaptainDynamic(received);
-      main.append(received);
+      const competition = getCompetition(state.dynamicCompetitionId);
+      const scoped = db.applications.filter(app => !competition || app.competitionId === competition.id);
+      const sent = scoped.filter(isMyApplication);
+      const received = scoped.filter(app => isOwnedTeamId(app.teamId));
+      const tabs = [
+        ['sent', '我发出的', sent.filter(app => app.status === 'asking').length, '待回复'],
+        ['received', '我收到的', received.filter(app => app.status === 'pending').length, '待审核']
+      ];
+      main.innerHTML = pageHeading('动态', '查看申请进度与待处理事项', '') +
+        (competition ? '<div class="tu-card mb-3 flex items-center justify-between gap-3 px-3 py-2 text-[13px]"><span>' +
+          esc(competition.name) + '</span><button type="button" data-action="dynamic-all" class="min-h-[44px] shrink-0 px-2 text-[#2457A6]">查看全部</button></div>' : '') +
+        '<div class="mb-4 grid grid-cols-2 gap-2" role="group" aria-label="申请方向">' +
+        tabs.map(function ([id, label, count, hint]) {
+          const active = state.dynamicView === id;
+          return '<button type="button" data-action="dynamic-view" data-id="' + id + '" aria-pressed="' + active +
+            '" class="min-h-[44px] rounded-xl border px-2 py-2 text-[13px] font-semibold ' +
+            (active ? 'border-[#BEDAFF] bg-[#E8F3FF] text-[#2457A6]' : 'border-[#E5E6EB] bg-white text-[#4E5969]') + '">' +
+            label + (count ? ' · ' + count + ' ' + hint : '') + '</button>';
+        }).join('') + '</div><div id="dynamic-application-list"></div>';
+      const list = $('#dynamic-application-list', main);
+      if (state.dynamicView === 'received') renderCaptainDynamic(list, competition);
+      else renderMemberDynamic(list, sent);
     }
 
-    function renderMemberDynamic(main) {
-      const applications = db.applications.filter(isMyApplication).sort(sortMemberApplications);
+    function renderMemberDynamic(main, applications) {
+      const priority = { asking: 0, pending: 1 };
+      applications.sort((a, b) => (priority[a.status] ?? 2) - (priority[b.status] ?? 2) || sortMemberApplications(a, b));
       const counts = {
         pending: applications.filter(function (app) { return app.status === 'pending'; }).length,
         asking: applications.filter(function (app) { return app.status === 'asking'; }).length,
@@ -2693,13 +2742,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
           });
 
       main.innerHTML = pageHeading(
-        '动态',
+        '发出的申请',
         '查看我发出的申请与反馈',
         '<span class="mt-1 shrink-0 rounded-full border border-[#E5E6EB] bg-white px-2.5 py-1 text-[12px] text-[#4E5969]">' + applications.length + ' 条投递</span>'
       ) + stats + list +
       '<div class="mt-4 flex items-start gap-2 rounded-xl border border-[#E5E6EB] bg-white px-3.5 py-3 text-[12px] leading-5 text-[#86909C]">' +
         '<span class="mt-0.5 shrink-0 text-[#1677FF]">' + icon('info', 'h-3.5 w-3.5') + '</span>' +
-        '<span>以下为你可见的投递；新投递会出现在列表顶部。</span>' +
+        '<span>需要回复的申请优先显示。</span>' +
       '</div>';
     }
 
@@ -2709,19 +2758,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const expanded = state.expandedAppId === application.id;
       const staleClass = meta.overdue ? ' is-stale' : '';
 
-      return '<article class="tu-card overflow-hidden' + staleClass + '">' +
+      return '<article class="application-card tu-card overflow-hidden' + (application.status === 'asking' ? ' application-card--action' : '') + staleClass + '">' +
         '<button type="button" data-action="toggle-app" data-id="' + esc(application.id) + '" class="block w-full min-h-[44px] px-4 pb-3 pt-3.5 text-left" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="min-w-0">' +
-              '<p class="flex items-center gap-1.5 text-[12px] text-[#86909C]"><span class="rounded bg-[#F7F8FA] px-1.5 py-0.5 text-[12px] leading-4 text-[#4E5969]">' + esc(competition ? competition.short : '比赛') + '</span><span>投递给</span></p>' +
-              '<h3 class="mt-1 clamp-1 text-[16px] font-semibold leading-6 text-[#1D2129]">' + esc(application.teamName) + '</h3>' +
+              '<h3 class="break-words text-[16px] font-semibold leading-6 text-[#1D2129]">' + esc(application.teamName) + '</h3>' +
+              '<p class="mt-1 text-[12px] leading-5 text-[#4E5969]">' + esc(competition ? competition.name : '比赛') + '</p>' +
               '<p class="mt-0.5 text-[12px] text-[#86909C]">投递于 ' + esc(relativeTime(application.appliedAt)) + '</p>' +
             '</div>' +
             '<div class="shrink-0 pt-0.5">' + responseBadge(meta) + '</div>' +
           '</div>' +
           '<div class="mt-3 flex items-center justify-between gap-2">' +
             '<div class="flex items-center gap-2">' + statusPill(application.status) +
-              '<span class="text-[12px] text-[#86909C]">' + (application.status === 'rejected' ? '查看拒绝理由' : '查看申请详情') + '</span>' +
+              (application.status === 'asking' ? '<span class="text-[12px] font-semibold text-[#2457A6]">待我回复</span>' : '') +
             '</div>' +
             '<span class="flex items-center gap-0.5 text-[12px] text-[#86909C]">' + (expanded ? '收起' : '查看卡片') + icon('chevronDown', 'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')) + '</span>' +
           '</div>' +
@@ -2784,8 +2833,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
       return '';
     }
 
-    function renderCaptainDynamic(main) {
-      const myTeams = ownedTeams();
+    function renderCaptainDynamic(main, competition) {
+      const myTeams = ownedTeams().filter(team => !competition || team.competitionId === competition.id);
       const myTeamIds = myTeams.map(function (team) { return team.id; });
       const pending = db.applications.filter(function (app) {
         return app.status === 'pending' && myTeamIds.indexOf(app.teamId) !== -1;
@@ -2865,7 +2914,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return (index ? '<span class="text-[#E5E6EB]">·</span>' : '') + '<span>' + esc(part) + '</span>';
       }).join('');
 
-      return '<article class="tu-card overflow-hidden' + staleClass + '">' +
+      return '<article class="application-card application-card--action tu-card overflow-hidden' + staleClass + '">' +
         '<button type="button" data-action="toggle-app" data-id="' + esc(application.id) + '" class="block w-full min-h-[44px] px-4 pb-3 pt-3.5 text-left" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="flex min-w-0 items-center gap-2.5">' +
@@ -2887,10 +2936,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
             : '') +
         '</button>' +
         '<div class="flex items-center justify-between gap-2 border-t border-[#F2F3F5] px-4 py-2">' +
-          '<div class="flex items-center gap-2">' + statusPill('pending') + '</div>' +
+          '<span class="chip chip-brand">待我审核</span>' +
           '<div class="flex items-center gap-1.5">' +
             '<button type="button" data-action="nudge-application" data-id="' + esc(application.id) + '" class="flex min-h-[44px] items-center justify-center rounded-lg border border-[#E5E6EB] bg-white px-2.5 text-[12px] font-medium text-[#4E5969]">' + (application.lastNudgeAt && application.lastNudgeBy === 'captain' ? '再次提醒' : '提醒队员') + '</button>' +
-            '<button type="button" data-action="toggle-app" data-id="' + esc(application.id) + '" class="flex min-h-[44px] items-center justify-center gap-0.5 rounded-lg px-1.5 text-[12px] text-[#86909C]" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (expanded ? '收起' : '展开') + icon('chevronDown', 'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')) + '</button>' +
+            '<button type="button" data-action="toggle-app" data-id="' + esc(application.id) + '" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-[#E8F3FF] px-2.5 text-[12px] font-semibold text-[#2457A6]" aria-expanded="' + (expanded ? 'true' : 'false') + '">' + (expanded ? '收起' : '查看申请') + icon('chevronDown', 'h-3.5 w-3.5 transition-transform ' + (expanded ? 'rotate-180' : '')) + '</button>' +
           '</div>' +
         '</div>' +
         (expanded
@@ -3860,6 +3909,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
         closeModal();
         state.tab = 'dynamic';
+        state.dynamicView = 'sent';
+        state.dynamicCompetitionId = null;
         state.competitionId = null;
         state.teamId = null;
         state.expandedAppId = null;
